@@ -248,7 +248,7 @@ class MainActivity : Activity() {
             ).apply { topMargin = dp(12) }
         }
         bottomRow.addView(TextView(this).apply {
-            text = "3 步 · ${FaceRepository.TOTAL_COUNT} 次 · 约 1 分钟"
+            text = "3 步 · ${FaceRepository.TOTAL_COUNT} 次 · 约 1 分半"
             setTextColor(Palette.TEXT_MUTED)
             textSize = 11f
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)

@@ -52,8 +52,8 @@ class FaceView @JvmOverloads constructor(
     /** 视觉提前量：抵消显示刷新与音频输出延迟，脚下 / 鼓包与提示音听感同拍 */
     private val visualLeadMs = 40L
     private val pulseMs = 190L
-    /** 舌头转圈周期：固定 2 秒转完一圈口腔，与节拍动作数解耦 */
-    private val circlePeriodMs = 2000f
+    /** 舌头转圈周期：固定 1.2 秒转完一圈口腔，与节拍动作数解耦 */
+    private val circlePeriodMs = 1200f
 
     private val choreo: Choreographer = Choreographer.getInstance()
 
@@ -197,10 +197,13 @@ class FaceView @JvmOverloads constructor(
                 circleAmount += (0f - circleAmount) * 0.30f
             }
             FaceRepository.TONGUE_SIDE -> {
+                // 左顶完直接换右顶，中间不收回：保持上一次的顶腮方向直到下一拍切换
                 var target = 0f
                 for (c in stageCues) {
-                    if (t >= c.raiseAt && t < c.lowerAt) {
+                    if (c.raiseAt <= t) {
                         target = if (c.side == Side.LEFT) -1f else 1f
+                    } else {
+                        break
                     }
                 }
                 tongueSide += (target - tongueSide) * 0.62f

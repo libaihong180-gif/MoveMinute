@@ -651,11 +651,7 @@ class FaceActivity : Activity() {
         val txt = when (currentStage) {
             FaceRepository.PUFF -> if (beat.phase == Phase.RAISE) "鼓腮" else "吸脸嘟嘴"
             FaceRepository.TONGUE_SIDE ->
-                if (beat.phase == Phase.RAISE) {
-                    if (beat.side == Side.LEFT) "左顶舌" else "右顶舌"
-                } else {
-                    "收回"
-                }
+                if (beat.side == Side.LEFT) "左顶舌" else "右顶舌"
             else -> "转圈 →"
         }
         promptChip.text = txt
