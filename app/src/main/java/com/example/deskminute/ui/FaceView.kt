@@ -52,8 +52,10 @@ class FaceView @JvmOverloads constructor(
     /** 视觉提前量：抵消显示刷新与音频输出延迟，脚下 / 鼓包与提示音听感同拍 */
     private val visualLeadMs = 40L
     private val pulseMs = 190L
-    /** 舌头转圈周期：固定 1.2 秒转完一圈口腔，与节拍动作数解耦 */
-    private val circlePeriodMs = 1200f
+    /** 舌头转圈周期：固定 1.3 秒转完一圈口腔，与节拍动作数解耦 */
+    private val circlePeriodMs = 1300f
+    /** 正转圈数：正转 20 圈后反向再转 20 圈 */
+    private val circleTurns = 20f
 
     private val choreo: Choreographer = Choreographer.getInstance()
 
@@ -211,12 +213,23 @@ class FaceView @JvmOverloads constructor(
                 circleAmount += (0f - circleAmount) * 0.30f
             }
             else -> {
-                // 转圈：固定 2 秒一圈（与动作拍点解耦，保证转得够快）
+                // 转圈：固定 1.3 秒一圈；正转 20 圈后反向转 20 圈
                 val first = stageCues.firstOrNull()
                 var angle = PI.toFloat()
                 if (first != null && t >= first.raiseAt) {
                     val elapsed = (t - first.raiseAt).toFloat()
-                    angle = PI.toFloat() + elapsed / circlePeriodMs * (2f * PI.toFloat())
+                    if (demo) {
+                        // 首页演示：正转 3 圈 → 反转 3 圈循环展示
+                        val period = 620f
+                        val half = 3f * period
+                        val cyc = elapsed % (half * 2f)
+                        val turns = if (cyc < half) cyc / period else (half * 2f - cyc) / period
+                        angle = PI.toFloat() + turns * (2f * PI.toFloat())
+                    } else {
+                        val turns = (elapsed / circlePeriodMs).coerceAtMost(circleTurns * 2f)
+                        val rev = if (turns <= circleTurns) turns else circleTurns * 2f - turns
+                        angle = PI.toFloat() + rev * (2f * PI.toFloat())
+                    }
                 }
                 circleAngle = angle
                 val targetAmt = if (first != null && t >= first.raiseAt) 1f else 0f

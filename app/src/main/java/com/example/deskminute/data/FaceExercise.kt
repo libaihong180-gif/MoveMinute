@@ -30,7 +30,7 @@ object FaceRepository {
     val COLOR_TONGUE = 0xFF2EE6E6.toInt()
     val COLOR_CIRCLE = 0xFFC9FF3D.toInt()
 
-    /** 鼓腮吸脸 30 次 + 舌头左右顶 40 次 + 舌头转圈 30 步（1.2 秒/圈，约 17 圈）≈ 1 分半 */
+    /** 鼓腮吸脸 30 次 + 舌头左右顶 40 次 + 舌头转圈 40 圈（正转 20 圈后反转 20 圈）≈ 2 分钟 */
     val stages: List<FaceStage> = listOf(
         FaceStage(
             tab = "01 鼓腮吸脸",
@@ -53,10 +53,10 @@ object FaceRepository {
         FaceStage(
             tab = "03 舌头转圈",
             title = "第3步 · 舌头转圈伸展",
-            desc = "舌头转圈 · 1.2 秒/圈",
-            tip = "舌头贴着口腔内壁画圆，1.2 秒转一圈、全程约 17 圈 · 跟着节拍",
-            bpm = 168,
-            actions = 30,
+            desc = "舌头在口腔里转圈",
+            tip = "舌头贴着口腔内壁画圆，正向转 20 圈后反向再转 20 圈 · 跟着节拍",
+            bpm = 92,
+            actions = 40,
             accent = COLOR_CIRCLE
         )
     )

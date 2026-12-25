@@ -197,7 +197,7 @@ class MainActivity : Activity() {
         })
         titleRow.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         titleRow.addView(TextView(this).apply {
-            text = "约 1 分半"
+            text = "约 2 分钟"
             setTextColor(accent)
             textSize = 11f
             setTypeface(boldTypeface())

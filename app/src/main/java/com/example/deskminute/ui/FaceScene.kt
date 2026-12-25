@@ -440,16 +440,6 @@ object FaceScene {
         rect.set(mcx - mrx, mcy - mry, mcx + mrx, mcy + mry)
         canvas.drawOval(rect, paint)
 
-        // 口腔内舌头转圈范围虚线
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 2f
-        paint.pathEffect = DashPathEffect(floatArrayOf(6f, 6f), 0f)
-        paint.color = withAlpha(accent, (120 + 80 * amt).toInt().coerceIn(0, 255))
-        rect.set(mcx - 22f, mcy - 12f, mcx + 22f, mcy + 12f)
-        canvas.drawOval(rect, paint)
-        paint.pathEffect = null
-        paint.style = Paint.Style.FILL
-
         if (amt > 0.02f) {
             // 舌头剪裁在口腔内，绕口腔转圈
             clipboardOval(canvas, mcx, mcy, mrx - 2f, mry - 2f)

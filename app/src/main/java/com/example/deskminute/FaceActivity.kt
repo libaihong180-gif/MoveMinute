@@ -660,7 +660,7 @@ class FaceActivity : Activity() {
             FaceRepository.PUFF -> if (beat.phase == Phase.RAISE) "鼓腮" else "吸脸嘟嘴"
             FaceRepository.TONGUE_SIDE ->
                 if (beat.side == Side.LEFT) "左顶舌" else "右顶舌"
-            else -> "转圈 →"
+            else -> if (beat.actionIndex < 20) "正转 →" else "反转 ←"
         }
         promptChip.text = txt
     }
