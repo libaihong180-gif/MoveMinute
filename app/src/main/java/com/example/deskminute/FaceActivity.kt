@@ -52,7 +52,6 @@ class FaceActivity : Activity() {
     private lateinit var bpmChip: TextView
     private lateinit var progressWrap: FrameLayout
     private lateinit var progressFill: View
-    private lateinit var progressPct: TextView
     private lateinit var tabBox: LinearLayout
     private lateinit var countNumber: TextView
     private lateinit var descChip: TextView
@@ -210,18 +209,11 @@ class FaceActivity : Activity() {
             ).apply { topMargin = dp(10) }
         }
         progressHead.addView(TextView(this).apply {
-            text = "总进度 · ${FaceRepository.TOTAL_COUNT} 次"
+            text = "训练进度"
             setTextColor(Palette.TEXT_MUTED)
             textSize = 11f
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
-        progressPct = TextView(this).apply {
-            text = "0%"
-            setTextColor(Palette.TEXT_SUB)
-            textSize = 11f
-            setTypeface(boldTypeface())
-        }
-        progressHead.addView(progressPct)
         content.addView(progressHead)
 
         progressWrap = FrameLayout(this).apply {
@@ -277,20 +269,13 @@ class FaceActivity : Activity() {
             ).apply { topMargin = dp(12) }
         }
         countNumber = TextView(this).apply {
-            text = "000"
+            text = "0%"
             setTextColor(Palette.TEXT)
             textSize = 42f
             setTypeface(boldTypeface())
             includeFontPadding = false
         }
         countRow.addView(countNumber)
-        countRow.addView(TextView(this).apply {
-            text = "/${FaceRepository.TOTAL_COUNT}"
-            setTextColor(Palette.TEXT_MUTED)
-            textSize = 14f
-            setTypeface(boldTypeface())
-            setPadding(dp(6), dp(4), 0, 0)
-        })
         countRow.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         descChip = TextView(this).apply {
             text = ""
@@ -644,7 +629,8 @@ class FaceActivity : Activity() {
 
     // ---------- 刷新 ----------
     private fun updateCount() {
-        countNumber.text = String.format(Locale.US, "%03d", totalDone)
+        val pct = (totalDone * 100f / FaceRepository.TOTAL_COUNT).toInt().coerceIn(0, 100)
+        countNumber.text = "$pct%"
     }
 
     private fun updateProgress() {
@@ -652,7 +638,6 @@ class FaceActivity : Activity() {
         val lp = progressFill.layoutParams
         lp.width = (progressWidth * ratio).toInt()
         progressFill.layoutParams = lp
-        progressPct.text = "${(ratio * 100).toInt()}%"
     }
 
     private fun updatePrompt(beat: TimedBeat) {
@@ -758,7 +743,7 @@ class FaceActivity : Activity() {
     private fun showFinishOverlay(todayCount: Int, totalCount: Int) {
         showOverlayCard(
             title = "瘦脸操完成",
-            msg = "3 步共 ${FaceRepository.TOTAL_COUNT} 次完成\n今日打卡 $todayCount 次 · 累计打卡 $totalCount 次\n脸颊微酸发热就对了，明天继续！",
+            msg = "3 步全部完成\n今日打卡 $todayCount 次 · 累计打卡 $totalCount 次\n脸颊微酸发热就对了，明天继续！",
             primary = "回到首页",
             secondary = "再练一组",
             onPrimary = { finish() },

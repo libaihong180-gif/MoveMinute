@@ -163,7 +163,7 @@ class MainActivity : Activity() {
             topMargin = dp(12)
         })
         band.addView(TextView(this).apply {
-            text = "3 步 · ${FaceRepository.TOTAL_COUNT} 次"
+            text = "3 步"
             setTextColor(accent)
             textSize = 11f
             setTypeface(boldTypeface())
@@ -196,14 +196,6 @@ class MainActivity : Activity() {
             includeFontPadding = false
         })
         titleRow.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-        titleRow.addView(TextView(this).apply {
-            text = "约 2 分钟"
-            setTextColor(accent)
-            textSize = 11f
-            setTypeface(boldTypeface())
-            background = roundBg(withAlpha(accent, 26), 9)
-            setPadding(dp(9), dp(4), dp(9), dp(4))
-        })
         card.addView(titleRow)
 
         // 简短说明
