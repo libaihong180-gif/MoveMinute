@@ -47,7 +47,8 @@ object CoachScene {
     private const val C_LAPTOP_DARK = 0xFF2A3949.toInt()
 
     /**
-     * @param flashT 0..1，命中后逐渐衰减的闪光强度
+     * @param flashLeft 0..1，左脚命中后逐渐衰减的闪光强度
+     * @param flashRight 0..1，右脚命中后逐渐衰减的闪光强度
      * @param zoom 1 = 完整场景；首页卡片用 1.22 放大聚焦人物与桌下动作
      */
     fun draw(
@@ -60,7 +61,8 @@ object CoachScene {
         activeLeft: Boolean,
         activeRight: Boolean,
         accent: Int,
-        flashT: Float,
+        flashLeft: Float,
+        flashRight: Float,
         zoom: Float = 1f
     ) {
         if (viewW <= 0f || viewH <= 0f) return
@@ -89,14 +91,14 @@ object CoachScene {
         // 远侧脚（左脚 · 青色）
         val leftPose = FootPose.compute(kind, 206f, liftLeft)
         drawLeg(canvas, 152f, 166f, 211f, 160f, leftPose.ankleX, leftPose.ankleY, C_PANTS_FAR, 22f, 16f)
-        drawFoot(canvas, leftPose, Side.LEFT, liftLeft, activeLeft, flashT)
+        drawFoot(canvas, leftPose, Side.LEFT, liftLeft, activeLeft, flashLeft)
 
         drawPerson(canvas)
 
         // 近侧脚（右脚 · 橙色）
         val rightPose = FootPose.compute(kind, 229f, liftRight)
         drawLeg(canvas, 154f, 167f, 234f, 162f, rightPose.ankleX, rightPose.ankleY, C_PANTS_NEAR, 23f, 17f)
-        drawFoot(canvas, rightPose, Side.RIGHT, liftRight, activeRight, flashT)
+        drawFoot(canvas, rightPose, Side.RIGHT, liftRight, activeRight, flashRight)
 
         drawMotionArrow(canvas, leftPose, kind, liftLeft, activeLeft, Palette.LEFT)
         drawMotionArrow(canvas, rightPose, kind, liftRight, activeRight, Palette.RIGHT)

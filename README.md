@@ -42,9 +42,10 @@
 - 双脚姿态按真实关节运动计算：勾脚绕脚跟抬前掌，抬脚跟绕脚尖提脚跟，小腿随脚踝联动。
 - 跟练反馈音由程序离线合成短音 PCM 交 `SoundPool` 低延迟播放，不依赖外部音频文件。
 
-## 直接安装
+## 下载安装
 
-- 安装包：仓库根目录 `MoveMinute.apk`（debug 签名，可直接安装）。
+- **Releases 下载**：前往 [Releases](https://github.com/libaihong180-gif/MoveMinute/releases) 页面选择最新版本，下载 `MoveMinute.apk`（debug 签名，可直接安装）。
+- 仓库根目录也同步放了一份最新的 `MoveMinute.apk`。
 - 手机开启「允许安装未知来源应用」后点击 APK 安装即可。
 - 最低系统：Android 7.0（minSdk 24）；目标 SDK 34。
 

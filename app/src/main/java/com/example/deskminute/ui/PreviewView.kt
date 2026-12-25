@@ -78,7 +78,8 @@ class PreviewView @JvmOverloads constructor(
             activeLeft = liftLeft > 0.02f,
             activeRight = liftRight > 0.02f,
             accent = accent,
-            flashT = 0f,
+            flashLeft = 0f,
+            flashRight = 0f,
             zoom = 1.2f
         )
     }
