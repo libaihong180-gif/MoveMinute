@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">工位一分钟</string>
+
+    <!-- 首页 -->
+    <string name="home_brand">工位一分钟 · 工位微练</string>
+    <string name="home_badge">每天 1 分钟</string>
+    <string name="home_hero_1">坐着就能练</string>
+    <string name="home_hero_2">每天 1 分钟</string>
+    <string name="home_subtitle">久坐党工位微操 · 节拍动画 + 音效震动同步，桌下偷偷动一动</string>
+    <string name="stat_today">今日打卡</string>
+    <string name="stat_total">累计打卡</string>
+    <string name="stat_streak">连续打卡</string>
+    <string name="unit_ci">次</string>
+    <string name="unit_day">天</string>
+    <string name="home_section">选择跟练动作</string>
+    <string name="home_section_sub">2 个动作 · 每个 3 关</string>
+    <string name="card_meta">3 关 · 100 次</string>
+    <string name="card_foot">约 1 分钟</string>
+    <string name="start_cta">开始跟练 →</string>
+    <string name="home_footer">如有不适请立即停止 · 打卡记录仅保存在本机</string>
+
+    <!-- 动作 -->
+    <string name="exercise_dorsiflex">勾脚尖 · 抬前脚</string>
+    <string name="exercise_plantarflex">抬脚跟 · 抬后脚</string>
+
+    <!-- 跟练页 -->
+    <string name="start">开始跟练</string>
+    <string name="pause">暂停</string>
+    <string name="resume">继续</string>
+    <string name="finish">结束</string>
+    <string name="preparing">预备…</string>
+    <string name="finished">已完成</string>
+    <string name="progress_label">总进度 · 100 次</string>
+    <string name="prompt_ready">预备</string>
+    <string name="prompt_done">全部完成</string>
+    <string name="paused_badge">已暂停\n点「继续」接着练</string>
+    <string name="sprint_banner">最后 10 次 · 2 倍速冲刺！</string>
+
+    <string name="tab_sync">01 同步</string>
+    <string name="tab_alt">02 交替</string>
+    <string name="tab_sprint">03 冲刺</string>
+
+    <string name="stage1_title">第1关 · 双脚同勾</string>
+    <string name="stage2_title">第2关 · 左右交替</string>
+    <string name="stage3_title">第3关 · 均衡冲刺</string>
+    <string name="desc_sync">每拍双脚一起勾</string>
+    <string name="desc_alt">左右交替 · 双脚收尾</string>
+    <string name="desc_sprint">左·右·双 循环 · 2 倍速</string>
+
+    <string name="left_btn">L · 左脚</string>
+    <string name="right_btn">R · 右脚</string>
+    <string name="dorsiflex_tip">脚跟贴地，脚尖向上勾 · 跟着节拍</string>
+    <string name="plantarflex_tip">前掌贴地，脚跟向上提 · 跟着节拍</string>
+
+    <!-- 弹层 -->
+    <string name="finish_title">打卡完成</string>
+    <string name="finish_msg">全套 100 次完成\n小腿微酸、脚底微热就对了，明天继续！</string>
+    <string name="back_home">回到首页</string>
+    <string name="again">再来一组</string>
+    <string name="exit_title">结束本次跟练？</string>
+    <string name="exit_msg">本次未完成的进度不会计入打卡</string>
+    <string name="keep_training">继续练</string>
+    <string name="quit">退出</string>
+</resources>

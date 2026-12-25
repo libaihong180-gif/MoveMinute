@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#070B10</color>
+    <color name="bg_card">#151E29</color>
+    <color name="bg_card_2">#1D2A38</color>
+    <color name="neon_cyan">#2EE6E6</color>
+    <color name="neon_pink">#FF8A3D</color>
+    <color name="neon_yellow">#FFC247</color>
+    <color name="lime">#C9FF3D</color>
+    <color name="text_primary">#F4F7FA</color>
+    <color name="text_secondary">#93A4B6</color>
+    <color name="white">#FFFFFF</color>
+</resources>
