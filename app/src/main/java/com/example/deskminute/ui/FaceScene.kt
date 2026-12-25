@@ -32,7 +32,7 @@ object FaceScene {
         val circleAmount: Float = 0f,
         /** 拍点脉冲 1 → 0 */
         val pulse: Float = 0f,
-        val accent: Int = 0xFFFF7AA2.toInt()
+        val accent: Int = 0xFFC9FF3D.toInt()
     )
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -163,7 +163,7 @@ object FaceScene {
             }
             2 -> if (amt > 0.02f) {
                 val bx = CX + 64f * cos(ang)
-                val by = 198f + 34f * sin(ang)
+                val by = 204f + 36f * sin(ang)
                 val br = 11f + 13f * amt
                 // 鼓包周围的光晕，随节拍脉冲
                 paint.color = withAlpha(accent, (60 + 80 * pulse).toInt())
@@ -428,56 +428,63 @@ object FaceScene {
         paint.style = Paint.Style.FILL
     }
 
-    /** 舌头转圈：口腔大张，粗壮舌头快速绕椭圆转圈，外侧鼓包跟着画圆并带轨迹 */
+    /** 舌头转圈：口腔大张，粗壮舌头在口腔内绕圈轮转，外侧鼓包跟着画圆 */
     private fun drawCircleTongue(canvas: Canvas, ang: Float, amt: Float, accent: Int) {
-        // 张开的口腔
+        // 张开的口腔（大椭圆，能看清舌头在口中绕圈）
+        val mcx = CX
+        val mcy = 211f
+        val mrx = 40f
+        val mry = 24f
         paint.style = Paint.Style.FILL
         paint.color = MOUTH_IN
-        rect.set(CX - 26f, 197f, CX + 26f, 231f)
+        rect.set(mcx - mrx, mcy - mry, mcx + mrx, mcy + mry)
         canvas.drawOval(rect, paint)
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 4.2f
-        paint.color = LIP
-        canvas.drawOval(rect, paint)
-        paint.style = Paint.Style.FILL
 
-        if (amt <= 0.02f) return
-
-        // 口腔内转圈引导虚线
+        // 口腔内舌头转圈范围虚线
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 2f
-        paint.pathEffect = DashPathEffect(floatArrayOf(6f, 7f), 0f)
-        paint.color = withAlpha(accent, (90 + 70 * amt).toInt().coerceIn(0, 255))
-        rect.set(CX - 46f, 203f - 23f, CX + 46f, 203f + 23f)
+        paint.pathEffect = DashPathEffect(floatArrayOf(6f, 6f), 0f)
+        paint.color = withAlpha(accent, (120 + 80 * amt).toInt().coerceIn(0, 255))
+        rect.set(mcx - 22f, mcy - 12f, mcx + 22f, mcy + 12f)
         canvas.drawOval(rect, paint)
         paint.pathEffect = null
         paint.style = Paint.Style.FILL
 
-        // 舌头轨迹（前面几帧逐渐变淡）+ 放大加粗的舌头本体
-        clipboardOval(canvas, CX, CY, RX - 4f, RY - 4f)
-        for (j in 7 downTo 1) {
-            val a = ang - j * 0.17f
-            val tx = CX + 46f * cos(a)
-            val ty = 203f + 23f * sin(a)
-            paint.color = withAlpha(TONGUE, ((110 - j * 11) * amt).toInt().coerceIn(0, 255))
-            canvas.drawCircle(tx, ty, 13.5f - j * 0.7f, paint)
+        if (amt > 0.02f) {
+            // 舌头剪裁在口腔内，绕口腔转圈
+            clipboardOval(canvas, mcx, mcy, mrx - 2f, mry - 2f)
+            for (j in 7 downTo 1) {
+                val a = ang - j * 0.17f
+                val tx = mcx + 22f * cos(a)
+                val ty = mcy + 12f * sin(a)
+                paint.color = withAlpha(TONGUE, ((120 - j * 12) * amt).toInt().coerceIn(0, 255))
+                canvas.drawCircle(tx, ty, 12.5f - j * 0.6f, paint)
+            }
+            val tx = mcx + 22f * cos(ang)
+            val ty = mcy + 12f * sin(ang)
+            paint.color = TONGUE_DEEP
+            canvas.drawCircle(tx, ty, 15.5f, paint)
+            paint.color = TONGUE
+            canvas.drawCircle(tx, ty, 13.6f, paint)
+            paint.color = TONGUE_LIGHT
+            canvas.drawCircle(tx - 4f, ty - 4f, 4.6f, paint)
+            // 舌中沟线
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 2f
+            paint.strokeCap = Paint.Cap.ROUND
+            paint.color = withAlpha(TONGUE_DEEP, 190)
+            canvas.drawLine(tx - 4f, ty + 1.5f, tx + 4f, ty + 1.5f, paint)
+            paint.style = Paint.Style.FILL
+            canvas.restore()
         }
-        val tx = CX + 46f * cos(ang)
-        val ty = 203f + 23f * sin(ang)
-        paint.color = TONGUE_DEEP
-        canvas.drawCircle(tx, ty, 19f, paint)
-        paint.color = TONGUE
-        canvas.drawCircle(tx, ty, 16.8f, paint)
-        paint.color = TONGUE_LIGHT
-        canvas.drawCircle(tx - 5f, ty - 5f, 5.6f, paint)
-        // 舌中沟线
+
+        // 嘴唇描边
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 2.2f
-        paint.strokeCap = Paint.Cap.ROUND
-        paint.color = withAlpha(TONGUE_DEEP, 190)
-        canvas.drawLine(tx - 4.5f, ty + 2f, tx + 4.5f, ty + 2f, paint)
+        paint.strokeWidth = 4.6f
+        paint.color = LIP
+        rect.set(mcx - mrx, mcy - mry, mcx + mrx, mcy + mry)
+        canvas.drawOval(rect, paint)
         paint.style = Paint.Style.FILL
-        canvas.restore()
     }
 
     /** 以椭圆裁剪，restore 由调用方配对 */

@@ -31,6 +31,8 @@ import com.example.deskminute.ui.ripple
 import com.example.deskminute.ui.roundBg
 import com.example.deskminute.ui.withAlpha
 import com.example.deskminute.util.Buzz
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 /**
@@ -599,7 +601,13 @@ class FaceActivity : Activity() {
         promptChip.text = getString(R.string.prompt_done)
         mainButton.text = "再练一次"
         finishButton.text = "返回首页"
-        showFinishOverlay()
+        // 完成整套后写入本机打卡记录（与腿操共用 desk_pref：今日次数 / 累计次数 / 连续天数）
+        val prefs = getSharedPreferences("desk_pref", MODE_PRIVATE)
+        val todayKey = "today_" + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val todayCount = prefs.getInt(todayKey, 0) + 1
+        val totalCount = prefs.getInt("total_count", 0) + 1
+        prefs.edit().putInt(todayKey, todayCount).putInt("total_count", totalCount).apply()
+        showFinishOverlay(todayCount, totalCount)
     }
 
     private fun onTabClick(index: Int) {
@@ -747,10 +755,10 @@ class FaceActivity : Activity() {
         overlay = null
     }
 
-    private fun showFinishOverlay() {
+    private fun showFinishOverlay(todayCount: Int, totalCount: Int) {
         showOverlayCard(
             title = "瘦脸操完成",
-            msg = "3 步共 ${FaceRepository.TOTAL_COUNT} 次完成\n脸颊微酸发热就对了，明天继续！",
+            msg = "3 步共 ${FaceRepository.TOTAL_COUNT} 次完成\n今日打卡 $todayCount 次 · 累计打卡 $totalCount 次\n脸颊微酸发热就对了，明天继续！",
             primary = "回到首页",
             secondary = "再练一组",
             onPrimary = { finish() },

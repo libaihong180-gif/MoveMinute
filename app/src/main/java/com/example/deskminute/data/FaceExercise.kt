@@ -26,9 +26,9 @@ object FaceRepository {
     /** 舌头转圈：一圈拆成 8 个 45° 步进 */
     const val CIRCLE_STEPS = 8
 
-    val COLOR_PUFF = 0xFFFF7AA2.toInt()
-    val COLOR_TONGUE = 0xFF3FD8FF.toInt()
-    val COLOR_CIRCLE = 0xFFB48CFF.toInt()
+    val COLOR_PUFF = 0xFFFF8A3D.toInt()
+    val COLOR_TONGUE = 0xFF2EE6E6.toInt()
+    val COLOR_CIRCLE = 0xFFC9FF3D.toInt()
 
     /** 鼓腮吸脸 30 次 + 舌头左右顶 40 次 + 舌头转圈 30 步（1.2 秒/圈，约 17 圈）≈ 1 分半 */
     val stages: List<FaceStage> = listOf(
