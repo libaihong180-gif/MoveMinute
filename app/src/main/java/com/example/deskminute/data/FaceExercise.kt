@@ -53,8 +53,8 @@ object FaceRepository {
         FaceStage(
             tab = "03 舌头转圈",
             title = "第3步 · 舌头转圈伸展",
-            desc = "舌头在口腔里转圈 · 4 圈",
-            tip = "舌头贴着口腔内壁画圆，鼓包被推着一圈圈转 · 加快转圈",
+            desc = "舌头转圈 · 2 秒/圈",
+            tip = "舌头贴着口腔内壁画圆，2 秒转一圈、全程约 11 圈 · 跟着节拍",
             bpm = 168,
             actions = 32,
             accent = COLOR_CIRCLE

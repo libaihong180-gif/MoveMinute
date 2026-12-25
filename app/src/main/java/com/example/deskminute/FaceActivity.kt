@@ -53,6 +53,8 @@ class FaceActivity : Activity() {
     private lateinit var progressPct: TextView
     private lateinit var tabBox: LinearLayout
     private lateinit var countNumber: TextView
+    private lateinit var descChip: TextView
+    private lateinit var heroStageBadge: TextView
     private lateinit var promptChip: TextView
     private lateinit var pauseBadge: TextView
     private lateinit var countdownOverlay: FrameLayout
@@ -145,7 +147,7 @@ class FaceActivity : Activity() {
 
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(12), dp(18), dp(14))
+            setPadding(dp(16), dp(12), dp(16), dp(14))
         }
         rootBox.addView(content, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
@@ -175,7 +177,7 @@ class FaceActivity : Activity() {
         titleCol.addView(TextView(this).apply {
             text = "1 分钟瘦脸"
             setTextColor(Palette.TEXT)
-            textSize = 17f
+            textSize = 18f
             setTypeface(boldTypeface())
             includeFontPadding = false
         })
@@ -243,19 +245,19 @@ class FaceActivity : Activity() {
         // 三步标签
         tabBox = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = roundBg(Palette.SURFACE, 17, 1, Palette.STROKE)
+            background = roundBg(Palette.SURFACE, 18, 1, Palette.STROKE)
             setPadding(dp(4), dp(4), dp(4), dp(4))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(10) }
+            ).apply { topMargin = dp(12) }
         }
         FaceRepository.stages.forEachIndexed { i, stage ->
             val tab = TextView(this).apply {
                 text = stage.tab
-                textSize = 11.5f
+                textSize = 12f
                 setTypeface(boldTypeface())
                 gravity = Gravity.CENTER
-                setPadding(0, dp(9), 0, dp(9))
+                setPadding(0, dp(10), 0, dp(10))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 setOnClickListener { onTabClick(i) }
             }
@@ -264,18 +266,18 @@ class FaceActivity : Activity() {
         }
         content.addView(tabBox)
 
-        // 计数 + 当前指令
+        // 计数 + 当前步骤说明
         val countRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(10) }
+            ).apply { topMargin = dp(12) }
         }
         countNumber = TextView(this).apply {
             text = "000"
             setTextColor(Palette.TEXT)
-            textSize = 40f
+            textSize = 42f
             setTypeface(boldTypeface())
             includeFontPadding = false
         }
@@ -288,38 +290,50 @@ class FaceActivity : Activity() {
             setPadding(dp(6), dp(4), 0, 0)
         })
         countRow.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-        promptChip = TextView(this).apply {
+        descChip = TextView(this).apply {
             text = ""
-            textSize = 13f
+            textSize = 12f
             setTypeface(boldTypeface())
             gravity = Gravity.CENTER
-            setPadding(dp(14), dp(8), dp(14), dp(8))
-            minWidth = dp(96)
+            setPadding(dp(13), dp(7), dp(13), dp(7))
         }
-        countRow.addView(promptChip)
+        countRow.addView(descChip)
         content.addView(countRow)
 
         // 人脸动画区
         heroBox = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
-            ).apply { topMargin = dp(4) }
-            background = gradientBg(
-                colors = intArrayOf(
-                    mixColors(Palette.SURFACE_HI, Palette.CORAL, 0.08f),
-                    mixColors(Palette.SURFACE, Palette.CORAL, 0.02f)
-                ),
-                radiusDp = 26,
-                orientation = GradientDrawable.Orientation.TOP_BOTTOM,
-                strokeDp = 1,
-                strokeColor = withAlpha(Palette.STROKE, 220)
-            )
+            ).apply { topMargin = dp(8) }
             clipToOutline = true
         }
         faceView = FaceView(this)
         heroBox.addView(faceView, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ))
+        heroStageBadge = TextView(this).apply {
+            text = "STEP 1 / 3"
+            textSize = 11f
+            setTypeface(boldTypeface())
+            setPadding(dp(11), dp(6), dp(11), dp(6))
+        }
+        heroBox.addView(heroStageBadge, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START
+        ).apply {
+            leftMargin = dp(14)
+            topMargin = dp(14)
+        })
+        // 当前动作提示：浮在人脸下方
+        promptChip = TextView(this).apply {
+            text = ""
+            textSize = 15f
+            setTypeface(boldTypeface())
+            gravity = Gravity.CENTER
+            setPadding(dp(20), dp(10), dp(20), dp(10))
+        }
+        heroBox.addView(promptChip, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        ).apply { bottomMargin = dp(14) })
         pauseBadge = TextView(this).apply {
             text = getString(R.string.paused_badge)
             setTextColor(Palette.TEXT)
@@ -358,7 +372,7 @@ class FaceActivity : Activity() {
             textSize = 11.5f
             setTextColor(Palette.TEXT_SUB)
             gravity = Gravity.CENTER
-            setPadding(dp(4), dp(9), dp(4), dp(4))
+            setPadding(dp(4), dp(10), dp(4), dp(2))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             )
@@ -379,7 +393,8 @@ class FaceActivity : Activity() {
             setTextColor(Palette.INK)
             setTypeface(boldTypeface())
             gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(0, dp(50), 1f)
+            elevation = dp(4).toFloat()
+            layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f)
             setOnClickListener { onMainClick() }
         }
         bottomRow.addView(mainButton)
@@ -389,10 +404,10 @@ class FaceActivity : Activity() {
             setTextColor(Palette.TEXT_SUB)
             setTypeface(boldTypeface())
             gravity = Gravity.CENTER
-            background = ripple(roundBg(Palette.SURFACE, 23, 1, Palette.STROKE), 23)
-            setPadding(dp(18), 0, dp(18), 0)
+            background = ripple(roundBg(Palette.SURFACE, 24, 1, Palette.STROKE), 24)
+            setPadding(dp(20), 0, dp(20), 0)
             layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(50)
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(52)
             ).apply { leftMargin = dp(10) }
             setOnClickListener { onFinishButtonClick() }
         }
@@ -429,27 +444,52 @@ class FaceActivity : Activity() {
         bpmChip.text = "${stage.bpm} BPM"
         bpmChip.setTextColor(accent)
         bpmChip.background = roundBg(withAlpha(accent, 26), 14)
+        // 人脸舞台随步骤换主题色
+        heroBox.background = gradientBg(
+            colors = intArrayOf(
+                mixColors(Palette.SURFACE_HI, accent, 0.22f),
+                mixColors(Palette.SURFACE, accent, 0.05f)
+            ),
+            radiusDp = 28,
+            orientation = GradientDrawable.Orientation.TOP_BOTTOM,
+            strokeDp = 1,
+            strokeColor = withAlpha(accent, 110)
+        )
+        heroStageBadge.text = "STEP ${currentStage + 1} / ${FaceRepository.stages.size}"
+        heroStageBadge.setTextColor(accent)
+        heroStageBadge.background = roundBg(withAlpha(Palette.INK, 160), 12, 1, withAlpha(accent, 120))
         tabViews.forEachIndexed { i, tab ->
             val st = FaceRepository.stages[i]
             if (i == currentStage) {
-                tab.setTextColor(st.accent)
-                tab.background = roundBg(withAlpha(st.accent, 34), 14, 1, withAlpha(st.accent, 170))
+                tab.setTextColor(Color.WHITE)
+                tab.background = gradientBg(
+                    colors = intArrayOf(withAlpha(st.accent, 150), withAlpha(st.accent, 65)),
+                    radiusDp = 15,
+                    orientation = GradientDrawable.Orientation.LEFT_RIGHT,
+                    strokeDp = 1,
+                    strokeColor = withAlpha(st.accent, 200)
+                )
             } else {
                 tab.setTextColor(Palette.TEXT_SUB)
                 tab.background = null
             }
         }
+        descChip.text = stage.desc
+        descChip.setTextColor(accent)
+        descChip.background = roundBg(withAlpha(accent, 24), 12, 1, withAlpha(accent, 80))
+        // 人脸上的动作提示
         promptChip.text = stage.desc
-        promptChip.setTextColor(accent)
-        promptChip.background = roundBg(withAlpha(accent, 22), 12)
+        promptChip.setTextColor(Palette.TEXT)
+        promptChip.background = roundBg(withAlpha(Palette.INK, 190), 20, 1, withAlpha(accent, 170))
         tipLabel.text = stage.tip
+        countNumber.setTextColor(accent)
         mainButton.background = ripple(
             gradientBg(
                 colors = intArrayOf(accent, mixColors(accent, Color.WHITE, 0.32f)),
-                radiusDp = 25,
+                radiusDp = 26,
                 orientation = GradientDrawable.Orientation.LEFT_RIGHT
             ),
-            25,
+            26,
             withAlpha(accent, 60)
         )
         progressFill.background = gradientBg(

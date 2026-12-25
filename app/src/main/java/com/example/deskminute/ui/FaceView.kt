@@ -52,6 +52,8 @@ class FaceView @JvmOverloads constructor(
     /** 视觉提前量：抵消显示刷新与音频输出延迟，脚下 / 鼓包与提示音听感同拍 */
     private val visualLeadMs = 40L
     private val pulseMs = 190L
+    /** 舌头转圈周期：固定 2 秒转完一圈口腔，与节拍动作数解耦 */
+    private val circlePeriodMs = 2000f
 
     private val choreo: Choreographer = Choreographer.getInstance()
 
@@ -206,26 +208,14 @@ class FaceView @JvmOverloads constructor(
                 circleAmount += (0f - circleAmount) * 0.30f
             }
             else -> {
-                val stepAng = (2.0 * PI / FaceRepository.CIRCLE_STEPS).toFloat()
+                // 转圈：固定 2 秒一圈（与动作拍点解耦，保证转得够快）
+                val first = stageCues.firstOrNull()
                 var angle = PI.toFloat()
-                var found = false
-                for (c in stageCues) {
-                    val span = (c.lowerAt - c.raiseAt) * 2f
-                    val rel = (t - c.raiseAt).toFloat()
-                    if (rel >= 0f && rel < span) {
-                        angle = PI.toFloat() + (c.actionIndex + rel / span) * stepAng
-                        found = true
-                        break
-                    }
-                }
-                if (!found) {
-                    val last = stageCues.lastOrNull()
-                    if (last != null && t >= last.raiseAt) {
-                        angle = PI.toFloat() + (last.actionIndex + 1) * stepAng
-                    }
+                if (first != null && t >= first.raiseAt) {
+                    val elapsed = (t - first.raiseAt).toFloat()
+                    angle = PI.toFloat() + elapsed / circlePeriodMs * (2f * PI.toFloat())
                 }
                 circleAngle = angle
-                val first = stageCues.firstOrNull()
                 val targetAmt = if (first != null && t >= first.raiseAt) 1f else 0f
                 circleAmount += (targetAmt - circleAmount) * 0.20f
                 puff += (0f - puff) * 0.40f
