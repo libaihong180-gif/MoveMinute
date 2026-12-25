@@ -13,7 +13,9 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.example.deskminute.data.Exercise
 import com.example.deskminute.data.ExerciseRepository
+import com.example.deskminute.data.FaceRepository
 import com.example.deskminute.ui.BackdropView
+import com.example.deskminute.ui.FaceView
 import com.example.deskminute.ui.Palette
 import com.example.deskminute.ui.PreviewView
 import com.example.deskminute.ui.boldTypeface
@@ -33,6 +35,7 @@ class MainActivity : Activity() {
     private lateinit var todayValue: TextView
     private lateinit var totalValue: TextView
     private lateinit var streakValue: TextView
+    private lateinit var faceDemo: FaceView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,6 +47,12 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshStats()
+        faceDemo.startDemo()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        faceDemo.stopDemo()
     }
 
     private fun buildRoot(): View {
@@ -70,6 +79,7 @@ class MainActivity : Activity() {
         ))
 
         col.addView(buildBrandRow())
+        col.addView(buildFaceModule())
         col.addView(buildHero())
         col.addView(buildStatsRow())
         col.addView(buildSectionHeader())
@@ -91,6 +101,173 @@ class MainActivity : Activity() {
         })
 
         return root
+    }
+
+    // ---------- 1 分钟瘦脸模块（首页最上方） ----------
+    private fun buildFaceModule(): View {
+        val accent = FaceRepository.COLOR_PUFF
+        val accent2 = FaceRepository.COLOR_CIRCLE
+        val cardBg = gradientBg(
+            colors = intArrayOf(
+                mixColors(Palette.SURFACE_HI, accent, 0.16f),
+                mixColors(Palette.SURFACE, accent2, 0.08f)
+            ),
+            radiusDp = 26,
+            orientation = GradientDrawable.Orientation.TOP_BOTTOM,
+            strokeDp = 1,
+            strokeColor = withAlpha(accent, 90)
+        )
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ripple(cardBg, 26, withAlpha(accent, 50))
+            setPadding(dp(12), dp(12), dp(12), dp(13))
+            isClickable = true
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, FaceActivity::class.java))
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(14) }
+        }
+
+        // 标题行
+        val headRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), 0, dp(4), 0)
+        }
+        headRow.addView(TextView(this).apply {
+            text = "1 分钟瘦脸"
+            setTextColor(Palette.TEXT)
+            textSize = 20f
+            setTypeface(boldTypeface())
+            includeFontPadding = false
+        })
+        headRow.addView(TextView(this).apply {
+            text = " 面部微练"
+            setTextColor(accent)
+            textSize = 11f
+            setTypeface(boldTypeface())
+            background = roundBg(withAlpha(accent, 26), 9)
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { leftMargin = dp(8) }
+        })
+        headRow.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        headRow.addView(TextView(this).apply {
+            text = "NEW"
+            setTextColor(Palette.INK)
+            textSize = 10f
+            setTypeface(boldTypeface())
+            background = roundBg(Palette.CORAL, 8)
+            setPadding(dp(7), dp(3), dp(7), dp(3))
+        })
+        card.addView(headRow)
+
+        // 左：人脸演示动画；右：步骤说明
+        val bodyRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(10) }
+        }
+        val band = FrameLayout(this).apply {
+            background = gradientBg(
+                colors = intArrayOf(
+                    mixColors(Palette.SURFACE_HI, accent, 0.22f),
+                    mixColors(Palette.SURFACE, accent2, 0.10f)
+                ),
+                radiusDp = 20,
+                orientation = GradientDrawable.Orientation.TL_BR,
+                strokeDp = 1,
+                strokeColor = withAlpha(accent, 55)
+            )
+        }
+        faceDemo = FaceView(this)
+        band.addView(faceDemo, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        bodyRow.addView(band, LinearLayout.LayoutParams(dp(132), dp(132)))
+
+        val infoCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                .apply { leftMargin = dp(12) }
+        }
+        val steps = listOf(
+            Triple("01", "鼓腮吸脸", FaceRepository.COLOR_PUFF),
+            Triple("02", "舌头交替伸展", FaceRepository.COLOR_TONGUE),
+            Triple("03", "舌头转圈伸展", FaceRepository.COLOR_CIRCLE)
+        )
+        steps.forEach { (num, name, color) ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(6) }
+            }
+            row.addView(TextView(this).apply {
+                text = num
+                setTextColor(color)
+                textSize = 10.5f
+                setTypeface(boldTypeface())
+                gravity = Gravity.CENTER
+                background = roundBg(withAlpha(color, 28), 8)
+                setPadding(dp(6), dp(3), dp(6), dp(3))
+            })
+            row.addView(TextView(this).apply {
+                text = name
+                setTextColor(Palette.TEXT)
+                textSize = 13f
+                setTypeface(boldTypeface())
+                setPadding(dp(8), 0, 0, 0)
+            })
+            infoCol.addView(row)
+        }
+        infoCol.addView(TextView(this).apply {
+            text = "跟着节奏做 · 每步配专属 BGM"
+            setTextColor(Palette.TEXT_SUB)
+            textSize = 11f
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(2) }
+        })
+        bodyRow.addView(infoCol)
+        card.addView(bodyRow)
+
+        // 底部：时长 + 开始按钮
+        val bottomRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), 0, 0, 0)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12) }
+        }
+        bottomRow.addView(TextView(this).apply {
+            text = "3 步 · ${FaceRepository.TOTAL_COUNT} 次 · 约 1 分钟"
+            setTextColor(Palette.TEXT_MUTED)
+            textSize = 11f
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        bottomRow.addView(TextView(this).apply {
+            text = "开始瘦脸 →"
+            setTextColor(Palette.INK)
+            textSize = 14f
+            setTypeface(boldTypeface())
+            gravity = Gravity.CENTER
+            background = gradientBg(
+                colors = intArrayOf(accent, mixColors(accent, Color.WHITE, 0.32f)),
+                radiusDp = 17,
+                orientation = GradientDrawable.Orientation.LEFT_RIGHT
+            )
+            setPadding(dp(18), dp(9), dp(18), dp(9))
+        })
+        card.addView(bottomRow)
+        return card
     }
 
     // ---------- 顶部品牌条 ----------

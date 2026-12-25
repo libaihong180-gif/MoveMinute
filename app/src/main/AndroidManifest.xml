@@ -22,5 +22,9 @@
             android:name=".TrainingActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".FaceActivity"
+            android:exported="false" />
+
     </application>
 </manifest>

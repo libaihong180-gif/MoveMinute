@@ -58,8 +58,17 @@ class SoundManager(context: Context) {
     private var started = false
     private var savedBpms = IntArray(0)
     private var savedCounts = IntArray(0)
+
+    // ---------- 瘦脸操背景音乐（野蜂飞舞风） ----------
+    private val faceCacheTag = "face_v1"
+    private val faceTracks = arrayOfNulls<ShortArray>(3)
+    private val faceLatches = Array(3) { CountDownLatch(1) }
+    @Volatile
+    private var faceStarted = false
+    private var faceBpms = IntArray(0)
+    private var faceCounts = IntArray(0)
+
     private var musicTrack: AudioTrack? = null
-    private var musicStage = -1
 
     fun load() {
         kick = soundPool.load(writeWav("kick.wav", synthKick(130)), 1)
@@ -96,6 +105,10 @@ class SoundManager(context: Context) {
     fun playMusic(stageIndex: Int) {
         stopMusic()
         val data = ensureTrack(stageIndex) ?: return
+        playPcm(data)
+    }
+
+    private fun playPcm(data: ShortArray) {
         try {
             val at = AudioTrack.Builder()
                 .setAudioAttributes(
@@ -117,8 +130,60 @@ class SoundManager(context: Context) {
             at.write(data, 0, data.size)
             at.play()
             musicTrack = at
-            musicStage = stageIndex
         } catch (_: Throwable) {
+        }
+    }
+
+    // ---------- 瘦脸操 BGM ----------
+    fun prepareFaceMusic(bpms: IntArray, counts: IntArray) {
+        faceBpms = bpms.copyOf()
+        faceCounts = counts.copyOf()
+        if (faceStarted) return
+        faceStarted = true
+        Thread {
+            try {
+                for (i in faceBpms.indices) {
+                    faceTracks[i] = loadOrRenderCached(faceCacheTag, i, faceBpms[i], faceCounts[i]) {
+                        renderFaceTrack(faceBpms[i], faceCounts[i], i)
+                    }
+                    faceLatches[i].countDown()
+                }
+            } catch (_: Throwable) {
+            } finally {
+                for (l in faceLatches) l.countDown()
+            }
+        }.start()
+    }
+
+    fun faceMusicPending(stageIndex: Int): Boolean =
+        faceStarted && stageIndex in faceLatches.indices && faceLatches[stageIndex].count > 0L
+
+    fun playFaceMusic(stageIndex: Int) {
+        stopMusic()
+        val data = ensureFaceTrack(stageIndex) ?: return
+        playPcm(data)
+    }
+
+    private fun ensureFaceTrack(stageIndex: Int): ShortArray? {
+        if (stageIndex !in faceTracks.indices) return null
+        val latch = faceLatches[stageIndex]
+        if (latch.count > 0L) {
+            try {
+                latch.await(6000, TimeUnit.MILLISECONDS)
+            } catch (_: InterruptedException) {
+            }
+        }
+        faceTracks[stageIndex]?.let { return it }
+        val bpm = faceBpms.getOrNull(stageIndex) ?: return null
+        val cnt = faceCounts.getOrNull(stageIndex) ?: return null
+        return try {
+            val data = loadOrRenderCached(faceCacheTag, stageIndex, bpm, cnt) {
+                renderFaceTrack(bpm, cnt, stageIndex)
+            }
+            faceTracks[stageIndex] = data
+            data
+        } catch (_: Throwable) {
+            null
         }
     }
 
@@ -146,8 +211,8 @@ class SoundManager(context: Context) {
     }
 
     // ---------- BGM 磁盘缓存 ----------
-    private fun cacheFile(stage: Int, bpm: Int, actions: Int): File =
-        File(dir, "${cacheTag}_s${stage}_${bpm}_${actions}.pcm")
+    private fun cacheFile(tag: String, stage: Int, bpm: Int, actions: Int): File =
+        File(dir, "${tag}_s${stage}_${bpm}_${actions}.pcm")
 
     private fun expectedSamples(bpm: Int, actions: Int): Int {
         val beatMs = 60000.0 / bpm
@@ -155,8 +220,17 @@ class SoundManager(context: Context) {
         return (totalMs * sr / 1000.0).toInt()
     }
 
-    private fun loadOrRender(stage: Int, bpm: Int, actions: Int): ShortArray {
-        val file = cacheFile(stage, bpm, actions)
+    private fun loadOrRender(stage: Int, bpm: Int, actions: Int): ShortArray =
+        loadOrRenderCached(cacheTag, stage, bpm, actions) { renderTrack(bpm, actions, stage) }
+
+    private fun loadOrRenderCached(
+        tag: String,
+        stage: Int,
+        bpm: Int,
+        actions: Int,
+        render: () -> ShortArray
+    ): ShortArray {
+        val file = cacheFile(tag, stage, bpm, actions)
         val want = expectedSamples(bpm, actions)
         if (file.exists() && file.length() == (want * 2).toLong()) {
             try {
@@ -167,7 +241,7 @@ class SoundManager(context: Context) {
             } catch (_: Throwable) {
             }
         }
-        val data = renderTrack(bpm, actions, stage)
+        val data = render()
         try {
             val buf = ByteBuffer.allocate(data.size * 2).order(ByteOrder.LITTLE_ENDIAN)
             buf.asShortBuffer().put(data)
@@ -201,7 +275,6 @@ class SoundManager(context: Context) {
     fun stopMusic() {
         val at = musicTrack ?: return
         musicTrack = null
-        musicStage = -1
         try {
             if (at.playState == AudioTrack.PLAYSTATE_PLAYING) at.pause()
             at.flush()
@@ -312,6 +385,137 @@ class SoundManager(context: Context) {
             // 亮拍高音点缀
             if (evenBeat && sub == 2) {
                 addPluck(mix, start, chord[3] + 12, stepMs * 3.0 / 1000.0, 0.26f)
+            }
+        }
+
+        // 结尾淡出
+        val fade = (0.30 * sr).toInt()
+        for (i in 0 until fade) {
+            val idx = totalSamples - fade + i
+            if (idx in mix.indices) mix[idx] *= 1f - i.toFloat() / fade
+        }
+        // 峰值归一化并转 16bit PCM
+        var peak = 0f
+        for (v in mix) {
+            val a = abs(v)
+            if (a > peak) peak = a
+        }
+        val gain = if (peak > 0.92f) 0.92f / peak else 1f
+        val out = ShortArray(totalSamples)
+        for (i in mix.indices) {
+            out[i] = (mix[i] * gain * 32000f).toInt().coerceIn(-32000, 32000).toShort()
+        }
+        return out
+    }
+
+    // ---------- 瘦脸操 BGM 编曲（野蜂飞舞式半音跑动 + 电子流行鼓组） ----------
+    private fun renderFaceTrack(bpm: Int, actions: Int, stage: Int): ShortArray {
+        val beatMs = 60000.0 / bpm
+        val totalBeats = actions * 2
+        val totalMs = leadInMs + totalBeats * beatMs + 480.0
+        val totalSamples = (totalMs * sr / 1000.0).toInt()
+        val mix = FloatArray(totalSamples)
+        val stepMs = beatMs / 4.0
+        val totalSteps = totalBeats * 4
+        val chords = arrayOf(
+            intArrayOf(57, 60, 64, 69),
+            intArrayOf(53, 57, 60, 65),
+            intArrayOf(60, 64, 67, 72),
+            intArrayOf(55, 59, 62, 67)
+        )
+        val roots = intArrayOf(45, 41, 48, 43)
+        val arpPattern = intArrayOf(0, 2, 1, 3, 2, 1, 3, 2, 0, 2, 3, 1, 2, 1, 3, 2)
+        // 野蜂飞舞式半音邻音跑动（相对半音偏移）
+        val bumble = intArrayOf(0, 1, 2, 1, 0, -1, -2, -1, 0, 1, 2, 3, 4, 3, 2, 1)
+        // 转圈：上下起伏的环状音型
+        val swirl = intArrayOf(0, 1, 2, 3, 2, 1, 0, -1)
+
+        for (step in 0 until totalSteps) {
+            val beat = step / 4
+            val sub = step % 4
+            val start = ((leadInMs + step * stepMs) * sr / 1000.0).toInt()
+            if (start >= totalSamples) break
+            val evenBeat = beat % 2 == 0
+            val action = beat / 2
+            val bar = beat / 4
+            val chord = chords[bar % 4]
+            val root = roots[bar % 4]
+            val lastActionBeat = beat == totalBeats - 2
+
+            when (stage) {
+                0 -> {
+                    // 鼓腮吸脸：偶数拍 = 鼓腮（饱满重拍），奇数拍 = 吸脸（短促下坠）
+                    if (sub == 0) addKick(mix, start, if (evenBeat) 0.94f else 0.48f)
+                    if (sub == 0) addSnare(mix, start, if (evenBeat) 0.46f else 0.18f)
+                    if (evenBeat && sub == 2) addKick(mix, start, 0.32f)
+                    if (sub == 2) addHat(mix, start, 0.20f) else if (sub == 1 || sub == 3) addHat(mix, start, 0.12f)
+                    if (sub == 0 && beat % 8 == 0) addCrash(mix, start, 0.22f)
+                    if (sub == 0 && lastActionBeat) addCrash(mix, start, 0.24f)
+                    if (sub == 0) {
+                        val dur = beatMs * (if (evenBeat) 0.86 else 0.42) / 1000.0
+                        addBass(mix, start, root, dur, if (evenBeat) 0.52f else 0.40f)
+                    }
+                    if (sub == 2) addBass(mix, start, root + if (evenBeat) 7 else 5, beatMs * 0.38 / 1000.0, 0.34f)
+                    if (evenBeat) {
+                        if (sub == 0) {
+                            val durSec = beatMs * 0.9 / 1000.0
+                            for (m in chord) addStab(mix, start, m, durSec, 0.25f)
+                        }
+                        // 鼓腮翻腾的琶音
+                        val note = chord[arpPattern[step % 16] % 4] + 12
+                        addPluck(mix, start, note, stepMs * 1.7 / 1000.0, if (sub == 0) 0.30f else 0.20f)
+                        if (sub == 2) addPluck(mix, start, chord[3] + 12, stepMs * 3.0 / 1000.0, 0.24f)
+                    } else {
+                        // 吸脸：收住的短促下行两音 + 轻 stab，像被吸进去
+                        if (sub == 0) {
+                            for (m in chord) addStab(mix, start, m - 1, beatMs * 0.35 / 1000.0, 0.16f)
+                        }
+                        val n = when (sub) {
+                            0 -> chord[3] + 12
+                            1 -> chord[3] + 10
+                            2 -> chord[2] + 12
+                            else -> chord[2] + 10
+                        }
+                        addPluck(mix, start, n, stepMs * 1.5 / 1000.0, 0.17f)
+                    }
+                }
+                1 -> {
+                    // 舌头交替：16 分半音跑动 + 四拍底鼓，左顶 / 右顶交替重音
+                    val sideLeft = action % 2 == 0
+                    if (sub == 0) addKick(mix, start, if (evenBeat) 0.92f else 0.62f)
+                    if (sub == 0) addSnare(mix, start, if (evenBeat) 0.40f else 0.18f)
+                    if (sub == 0 && beat % 8 == 0) addCrash(mix, start, 0.20f)
+                    if (sub == 0 && lastActionBeat) addCrash(mix, start, 0.24f)
+                    if (sub == 2) addHat(mix, start, 0.20f) else addHat(mix, start, 0.14f)
+                    // 贝斯 8 分推进
+                    if (sub == 0) addBass(mix, start, root, beatMs * 0.48 / 1000.0, 0.50f)
+                    if (sub == 2) addBass(mix, start, root + 12, beatMs * 0.24 / 1000.0, 0.34f)
+                    // 野蜂飞舞式 16 分半音拨弦跑动
+                    val runNote = chord[0] + 24 + bumble[step % 16]
+                    addPluck(mix, start, runNote, stepMs * 1.15 / 1000.0, if (sub == 0) 0.30f else 0.21f)
+                    if (evenBeat && sub == 0) {
+                        for (m in chord) addStab(mix, start, m, beatMs * 0.45 / 1000.0, 0.22f)
+                        // 左顶偏亮高音、右顶偏厚中音，让左右交替听得出来
+                        val accentNote = if (sideLeft) chord[3] + 24 else chord[1] + 12
+                        addPluck(mix, start, accentNote, stepMs * 3.0 / 1000.0, 0.27f)
+                    }
+                }
+                else -> {
+                    // 舌头转圈：环状起伏的旋涡琶音，每 8 个动作（一圈）一次镲片
+                    if (sub == 0) addKick(mix, start, if (evenBeat) 0.90f else 0.56f)
+                    if (evenBeat && sub == 0) addSnare(mix, start, 0.40f)
+                    if (sub == 2) addHat(mix, start, 0.19f) else if (sub == 1 || sub == 3) addHat(mix, start, 0.12f)
+                    if (sub == 0 && action % 8 == 0) addCrash(mix, start, 0.22f)
+                    if (sub == 0 && lastActionBeat) addCrash(mix, start, 0.24f)
+                    if (sub == 0) addBass(mix, start, root, beatMs * 0.80 / 1000.0, 0.50f)
+                    if (sub == 2) addBass(mix, start, root + if (evenBeat) 7 else 5, beatMs * 0.36 / 1000.0, 0.34f)
+                    val si = swirl[step % 8]
+                    val swirlNote = chord[(si + 4) % 4] + if (si < 0) 0 else 12
+                    addPluck(mix, start, swirlNote, stepMs * 1.6 / 1000.0, if (sub == 0) 0.30f else 0.20f)
+                    if (evenBeat && sub == 0) {
+                        for (m in chord) addStab(mix, start, m, beatMs * 0.9 / 1000.0, 0.24f)
+                    }
+                }
             }
         }
 
