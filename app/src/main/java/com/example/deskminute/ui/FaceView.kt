@@ -139,9 +139,9 @@ class FaceView @JvmOverloads constructor(
             cursor += b2 * 2
         }
         cursor += 120
-        // 第3步：转圈一整圈（8 步）
-        val b3 = 260L
-        for (k in 0 until FaceRepository.CIRCLE_STEPS) {
+        // 第3步：转圈两整圈（8 步 × 2）
+        val b3 = 220L
+        for (k in 0 until FaceRepository.CIRCLE_STEPS * 2) {
             out.add(Cue(FaceRepository.TONGUE_CIRCLE, Side.BOTH, cursor, cursor + b3, k))
             cursor += b3 * 2
         }

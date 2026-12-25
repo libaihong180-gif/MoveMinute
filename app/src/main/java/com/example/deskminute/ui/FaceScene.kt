@@ -38,6 +38,7 @@ object FaceScene {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
     private val clip = Path()
+    private val path = Path()
 
     private const val SKIN = 0xFFF7CBA8.toInt()
     private const val SKIN_SHADE = 0xFFDDA480.toInt()
@@ -84,6 +85,7 @@ object FaceScene {
         val bulge = abs(side)
         val ang = pose.circleAngle
         val amt = pose.circleAmount.coerceIn(0f, 1f)
+        val kSuck = (-puff).coerceIn(0f, 1f)
 
         // ---- 背景光晕与拍点光环 ----
         paint.style = Paint.Style.FILL
@@ -137,7 +139,7 @@ object FaceScene {
         }
 
         // ---- 脸 ----
-        val faceRx = RX + if (stage == 0) 5f * puff else 0f
+        val faceRx = RX + if (stage == 0) 6f * puff else 0f
         paint.color = SKIN
         rect.set(CX - faceRx, CY - RY, CX + faceRx, CY + RY)
         canvas.drawOval(rect, paint)
@@ -208,16 +210,44 @@ object FaceScene {
         paint.style = Paint.Style.FILL
 
         // ---- 腮红 / 吸腮阴影 ----
-        val kSuck = (-puff).coerceIn(0f, 1f)
         when (stage) {
             0 -> {
                 if (kSuck > 0.02f) {
-                    // 吸脸：两颊内凹阴影
+                    // 吸脸：颧骨外凸高光、两颊深深内凹、太阳穴塌陷、法令纹加深，整张脸吸得干巴抽象
+                    paint.color = withAlpha(mixColors(SKIN, 0xFFFFFFFF.toInt(), 0.38f), (180 * kSuck).toInt())
+                    canvas.drawOval(ovalAt(CX - 49f, 167f, 13f + 2f * kSuck, 5f), paint)
+                    canvas.drawOval(ovalAt(CX + 49f, 167f, 13f + 2f * kSuck, 5f), paint)
+                    // 两颊内凹大阴影
+                    paint.color = withAlpha(SKIN_DEEP, (150 * kSuck).toInt())
+                    canvas.drawOval(ovalAt(CX - 55f, 191f, 15f + 3f * kSuck, 24f + 4f * kSuck), paint)
+                    canvas.drawOval(ovalAt(CX + 55f, 191f, 15f + 3f * kSuck, 24f + 4f * kSuck), paint)
+                    // 更深的凹槽内芯
+                    paint.color = withAlpha(0xFFA66A52.toInt(), (150 * kSuck).toInt())
+                    canvas.drawOval(ovalAt(CX - 57f, 193f, 8f, 15f), paint)
+                    canvas.drawOval(ovalAt(CX + 57f, 193f, 8f, 15f), paint)
+                    // 太阳穴塌陷
                     paint.color = withAlpha(SKIN_DEEP, (110 * kSuck).toInt())
-                    canvas.drawOval(ovalAt(CX - 56f, 182f, 13f, 22f), paint)
-                    canvas.drawOval(ovalAt(CX + 56f, 182f, 13f, 22f), paint)
+                    canvas.drawOval(ovalAt(CX - 65f, 148f, 6f, 15f), paint)
+                    canvas.drawOval(ovalAt(CX + 65f, 148f, 6f, 15f), paint)
+                    // 法令纹
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = 2.6f
+                    paint.strokeCap = Paint.Cap.ROUND
+                    paint.color = withAlpha(SKIN_DEEP, (200 * kSuck).toInt())
+                    path.reset()
+                    path.moveTo(CX - 24f, 196f)
+                    path.quadTo(CX - 33f, 205f, CX - 29f, 216f)
+                    canvas.drawPath(path, paint)
+                    path.reset()
+                    path.moveTo(CX + 24f, 196f)
+                    path.quadTo(CX + 33f, 205f, CX + 29f, 216f)
+                    canvas.drawPath(path, paint)
+                    paint.style = Paint.Style.FILL
+                    // 下巴阴影加深
+                    paint.color = withAlpha(SKIN_DEEP, (100 * kSuck).toInt())
+                    canvas.drawOval(ovalAt(CX, 234f, 12f, 4.5f), paint)
                 }
-                if (puff > -0.3f) {
+                if (puff > -0.2f) {
                     paint.color = withAlpha(BLUSH, (70 + 60 * puff.coerceAtLeast(0f)).toInt())
                     canvas.drawCircle(CX - 54f, 192f, 16f + 4f * puff.coerceAtLeast(0f), paint)
                     canvas.drawCircle(CX + 54f, 192f, 16f + 4f * puff.coerceAtLeast(0f), paint)
@@ -238,15 +268,27 @@ object FaceScene {
 
         // ---- 眼睛 / 眉毛 ----
         val eyeRy = when (stage) {
-            0 -> 11f - 3.5f * puff.coerceAtLeast(0f) + 2f * kSuck
+            0 -> 11f - 3.5f * puff.coerceAtLeast(0f) + 2.5f * kSuck
             else -> 11f
         }
         val browDy = when (stage) {
-            0 -> -3f * puff.coerceAtLeast(0f) + 2f * kSuck
+            0 -> -3f * puff.coerceAtLeast(0f) - 4f * kSuck
             else -> 0f
         }
         drawEye(canvas, 146f, 150f, eyeRy)
         drawEye(canvas, 214f, 150f, eyeRy)
+        if (stage == 0 && kSuck > 0.02f) {
+            // 吸脸时眼袋 / 黑眼圈，加强消瘦抽象感
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 2.2f
+            paint.strokeCap = Paint.Cap.ROUND
+            paint.color = withAlpha(SKIN_DEEP, (200 * kSuck).toInt())
+            rect.set(134f, 155f, 158f, 171f)
+            canvas.drawArc(rect, 20f, 140f, false, paint)
+            rect.set(202f, 155f, 226f, 171f)
+            canvas.drawArc(rect, 20f, 140f, false, paint)
+            paint.style = Paint.Style.FILL
+        }
         paint.style = Paint.Style.STROKE
         paint.strokeCap = Paint.Cap.ROUND
         paint.strokeWidth = 4f
@@ -288,7 +330,7 @@ object FaceScene {
         canvas.drawCircle(cx + 3f, cy - ry * 0.35f, 2.6f, paint)
     }
 
-    /** 鼓腮吸脸：puff>0 鼓腮闭嘴；puff<0 吸脸嘟嘴小 O */
+    /** 鼓腮吸脸：puff>0 鼓腮闭嘴；puff<0 用力吸脸嘟嘴，双颊内凹、嘴唇皱缩成小 O */
     private fun drawPuffMouth(canvas: Canvas, puff: Float) {
         val kPuff = puff.coerceIn(0f, 1f)
         val kSuck = (-puff).coerceIn(0f, 1f)
@@ -303,18 +345,44 @@ object FaceScene {
             rect.set(CX - 13f, 211.5f, CX + 13f, 214.5f)
             canvas.drawRoundRect(rect, 1.5f, 1.5f, paint)
         }
-        // 吸脸：嘟嘴成小 O
+        // 吸脸：用力嘬嘴成小 O，嘴唇变厚外翻，四周挤出放射状吸嘴褶皱
         if (kSuck > 0.02f) {
             val a = (kSuck * 255f).toInt()
+            // 嘴唇外圈（更厚更突出）
             paint.color = withAlpha(LIP_DEEP, a)
-            rect.set(CX - 15f, 199f, CX + 15f, 225f)
+            rect.set(CX - 18.5f, 195f, CX + 18.5f, 229f)
             canvas.drawOval(rect, paint)
             paint.color = withAlpha(LIP, a)
-            rect.set(CX - 10.5f, 203f, CX + 10.5f, 221f)
+            rect.set(CX - 13.5f, 199f, CX + 13.5f, 225f)
+            canvas.drawOval(rect, paint)
+            // 唇上高光
+            paint.color = withAlpha(0xFFFFFFFF.toInt(), (70 * kSuck).toInt())
+            rect.set(CX - 8f, 201f, CX + 4f, 205f)
+            canvas.drawOval(rect, paint)
+            // 嘬起来的小口：厚唇环 + 深色小孔
+            paint.color = withAlpha(LIP_DEEP, a)
+            rect.set(CX - 5.6f, 206.4f, CX + 5.6f, 217f)
             canvas.drawOval(rect, paint)
             paint.color = withAlpha(MOUTH_IN, a)
-            rect.set(CX - 4.6f, 208f, CX + 4.6f, 216f)
+            rect.set(CX - 3.6f, 208f, CX + 3.6f, 215.4f)
             canvas.drawOval(rect, paint)
+            // 放射状吸嘴褶皱
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 2.2f
+            paint.strokeCap = Paint.Cap.ROUND
+            paint.color = withAlpha(SKIN_DEEP, (190 * kSuck).toInt())
+            val angles = floatArrayOf(0f, 30f, 150f, 180f, 210f, 330f, 240f, 300f)
+            for (deg in angles) {
+                val r = deg * PI / 180.0
+                val c = cos(r).toFloat()
+                val sn = sin(r).toFloat()
+                canvas.drawLine(
+                    CX + c * 23f, 212f + sn * 20f,
+                    CX + c * 29f, 212f + sn * 25f,
+                    paint
+                )
+            }
+            paint.style = Paint.Style.FILL
         }
     }
 
