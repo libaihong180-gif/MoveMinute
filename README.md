@@ -78,9 +78,9 @@
 
 ## 下载安装
 
-- **Releases 下载**：前往 [Releases](https://github.com/libaihong180-gif/MoveMinute/releases) 页面选择最新版本，下载 `MoveMinute.apk`（debug 签名，可直接安装）。
+- **Releases 下载**：前往 [Releases](https://github.com/libaihong180-gif/MoveMinute/releases) 页面选择最新版本，下载 `MoveMinute.apk`（正式版，非 debuggable，使用固定签名证书）。
 - 仓库根目录也同步放了一份最新的 `MoveMinute.apk`。
-- 手机开启「允许安装未知来源应用」后点击 APK 安装即可。
+- 手机开启「允许安装未知来源应用」后点击 APK 安装即可；包名与签名保持不变、versionCode 每次递增，后续版本可直接覆盖安装（更新）并保留打卡数据，无需卸载。
 - 最低系统：Android 7.0（minSdk 24）；目标 SDK 34。
 
 ## 工程结构
@@ -113,12 +113,12 @@ app/src/main/java/com/example/deskminute/
 - 用 Android Studio 打开本目录，等待同步后运行；或命令行：
 
 ```
-gradlew :app:assembleDebug
+gradlew :app:assembleRelease
 ```
 
-（Windows 下为 `gradlew.bat :app:assembleDebug`；首次运行会自动下载 Gradle 8.7）
+（Windows 下为 `gradlew.bat :app:assembleRelease`；首次运行会自动下载 Gradle 8.7）
 
-- 产物：`app/build/outputs/apk/debug/app-debug.apk`。
+- 产物：`app/build/outputs/apk/release/app-release.apk`（正式版，签名固定使用本机 `~/.android/debug.keystore`，证书与历史版本一致，保证覆盖安装）。
 
 ## 说明
 
