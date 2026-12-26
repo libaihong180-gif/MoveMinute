@@ -126,17 +126,24 @@ object FaceScene {
             paint.style = Paint.Style.FILL
         }
 
-        // ---- 后层头发（蓬松层次短发，男女皆宜）----
+        // ---- 后层头发（雷霆杀马特炸毛：后发底 + 放射状尖刺）----
+        paint.color = HAIR
         hairPath.reset()
         hairPath.moveTo(CX, 34f)
-        hairPath.cubicTo(236f, 32f, 270f, 72f, 268f, 130f)
-        hairPath.cubicTo(267f, 164f, 260f, 192f, 250f, 210f)
-        hairPath.cubicTo(218f, 224f, 142f, 224f, 110f, 210f)
-        hairPath.cubicTo(100f, 192f, 93f, 164f, 92f, 130f)
-        hairPath.cubicTo(90f, 72f, 124f, 36f, CX, 34f)
+        hairPath.cubicTo(234f, 30f, 270f, 70f, 268f, 128f)
+        hairPath.cubicTo(267f, 164f, 260f, 194f, 250f, 212f)
+        hairPath.cubicTo(218f, 226f, 142f, 226f, 110f, 212f)
+        hairPath.cubicTo(100f, 194f, 93f, 164f, 92f, 128f)
+        hairPath.cubicTo(90f, 70f, 126f, 36f, CX, 34f)
         hairPath.close()
-        paint.color = HAIR
         canvas.drawPath(hairPath, paint)
+        drawSpike(canvas, 102f, 132f, 58f, 96f, 106f, 84f, -6f)
+        drawSpike(canvas, 104f, 82f, 84f, 18f, 148f, 44f, -6f)
+        drawSpike(canvas, 138f, 46f, 132f, 4f, 176f, 34f, -2f)
+        drawSpike(canvas, 170f, 34f, 198f, 2f, 210f, 36f, 3f)
+        drawSpike(canvas, 204f, 38f, 250f, 8f, 236f, 56f, 6f)
+        drawSpike(canvas, 232f, 56f, 294f, 34f, 256f, 94f, 8f)
+        drawSpike(canvas, 254f, 96f, 306f, 104f, 258f, 140f, 6f)
 
         // ---- 肩膀 / 卫衣 ----
         paint.color = SHIRT
@@ -237,32 +244,61 @@ object FaceScene {
             }
         }
 
-        // ---- 刘海：中分八字刘海 + 两侧修饰发束（清爽中性，男女皆宜）----
+        // ---- 刘海：杀马特尖刺刘海 + 长鬓角 + 挑染 + 闪电发饰 ----
         paint.color = HAIR
         hairPath.reset()
-        hairPath.moveTo(180f, 30f)
-        hairPath.cubicTo(236f, 28f, 270f, 74f, 262f, 140f)
-        hairPath.cubicTo(254f, 118f, 242f, 98f, 222f, 86f)
-        hairPath.cubicTo(216f, 106f, 206f, 121f, 196f, 131f)
-        hairPath.quadTo(194f, 104f, 180f, 64f)
-        hairPath.quadTo(166f, 104f, 164f, 131f)
-        hairPath.cubicTo(154f, 121f, 144f, 106f, 138f, 86f)
-        hairPath.cubicTo(118f, 98f, 106f, 118f, 98f, 140f)
-        hairPath.cubicTo(90f, 74f, 124f, 30f, 180f, 30f)
+        hairPath.moveTo(98f, 146f)
+        hairPath.cubicTo(88f, 78f, 126f, 28f, 180f, 28f)
+        hairPath.cubicTo(234f, 28f, 272f, 78f, 262f, 146f)
+        hairPath.cubicTo(256f, 118f, 246f, 100f, 232f, 88f)
+        hairPath.lineTo(222f, 132f)
+        hairPath.lineTo(208f, 86f)
+        hairPath.lineTo(188f, 128f)
+        hairPath.lineTo(180f, 80f)
+        hairPath.lineTo(158f, 126f)
+        hairPath.lineTo(148f, 86f)
+        hairPath.lineTo(136f, 132f)
+        hairPath.cubicTo(120f, 112f, 106f, 122f, 98f, 146f)
         hairPath.close()
         canvas.drawPath(hairPath, paint)
-        // 两侧修饰发束（盖在脸颊两侧，修饰脸型）
+        // 两侧长尖鬓角
         hairPath.reset()
-        hairPath.moveTo(100f, 130f)
-        hairPath.cubicTo(92f, 162f, 98f, 192f, 116f, 208f)
-        hairPath.cubicTo(113f, 182f, 117f, 156f, 130f, 128f)
+        hairPath.moveTo(98f, 128f)
+        hairPath.cubicTo(88f, 164f, 92f, 198f, 104f, 228f)
+        hairPath.cubicTo(108f, 192f, 114f, 156f, 130f, 124f)
         hairPath.close()
         canvas.drawPath(hairPath, paint)
         hairPath.reset()
-        hairPath.moveTo(260f, 130f)
-        hairPath.cubicTo(268f, 162f, 262f, 192f, 244f, 208f)
-        hairPath.cubicTo(247f, 182f, 243f, 156f, 230f, 128f)
+        hairPath.moveTo(262f, 128f)
+        hairPath.cubicTo(272f, 164f, 268f, 198f, 256f, 228f)
+        hairPath.cubicTo(252f, 192f, 246f, 156f, 230f, 124f)
         hairPath.close()
+        canvas.drawPath(hairPath, paint)
+        // 主题色挑染发尖
+        paint.color = withAlpha(accent, 230)
+        hairPath.reset()
+        hairPath.moveTo(150f, 60f)
+        hairPath.quadTo(136f, 92f, 134f, 114f)
+        hairPath.quadTo(148f, 94f, 162f, 68f)
+        hairPath.close()
+        canvas.drawPath(hairPath, paint)
+        hairPath.reset()
+        hairPath.moveTo(212f, 58f)
+        hairPath.quadTo(224f, 90f, 228f, 112f)
+        hairPath.quadTo(212f, 92f, 200f, 66f)
+        hairPath.close()
+        canvas.drawPath(hairPath, paint)
+        // 闪电发饰（雷霆感）
+        hairPath.reset()
+        hairPath.moveTo(242f, 24f)
+        hairPath.lineTo(226f, 54f)
+        hairPath.lineTo(237f, 54f)
+        hairPath.lineTo(224f, 84f)
+        hairPath.lineTo(252f, 48f)
+        hairPath.lineTo(240f, 48f)
+        hairPath.lineTo(252f, 24f)
+        hairPath.close()
+        paint.color = accent
         canvas.drawPath(hairPath, paint)
         // 发丝高光
         paint.style = Paint.Style.STROKE
@@ -279,8 +315,8 @@ object FaceScene {
         hairPath.quadTo(140f, 70f, 162f, 56f)
         canvas.drawPath(hairPath, paint)
         hairPath.reset()
-        hairPath.moveTo(232f, 96f)
-        hairPath.quadTo(220f, 70f, 198f, 56f)
+        hairPath.moveTo(166f, 44f)
+        hairPath.quadTo(178f, 36f, 190f, 42f)
         canvas.drawPath(hairPath, paint)
         paint.style = Paint.Style.FILL
 
@@ -394,6 +430,24 @@ object FaceScene {
     private fun ovalAt(cx: Float, cy: Float, rx: Float, ry: Float): RectF {
         rect.set(cx - rx, cy - ry, cx + rx, cy + ry)
         return rect
+    }
+
+    /** 一根炸毛尖刺：从 (x1,y1) 到发尖 (tx,ty) 再回到 (x2,y2)，bend 控制弯度 */
+    private fun drawSpike(
+        canvas: Canvas,
+        x1: Float, y1: Float,
+        tx: Float, ty: Float,
+        x2: Float, y2: Float,
+        bend: Float
+    ) {
+        paint.style = Paint.Style.FILL
+        paint.color = HAIR
+        hairPath.reset()
+        hairPath.moveTo(x1, y1)
+        hairPath.quadTo((x1 + tx) / 2f + bend, (y1 + ty) / 2f, tx, ty)
+        hairPath.quadTo((x2 + tx) / 2f + bend, (y2 + ty) / 2f, x2, y2)
+        hairPath.close()
+        canvas.drawPath(hairPath, paint)
     }
 
     private fun drawBrow(canvas: Canvas, cx: Float, browDy: Float) {
