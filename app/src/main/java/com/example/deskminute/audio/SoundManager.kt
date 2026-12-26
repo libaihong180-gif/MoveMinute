@@ -77,6 +77,15 @@ class SoundManager(context: Context) {
     private var eyeBpms = IntArray(0)
     private var eyeCounts = IntArray(0)
 
+    // ---------- 颈部运动背景音乐 ----------
+    private val neckCacheTag = "neck_v1"
+    private val neckTracks = arrayOfNulls<ShortArray>(3)
+    private val neckLatches = Array(3) { CountDownLatch(1) }
+    @Volatile
+    private var neckStarted = false
+    private var neckBpms = IntArray(0)
+    private var neckCounts = IntArray(0)
+
     private var musicTrack: AudioTrack? = null
 
     fun load() {
@@ -243,6 +252,59 @@ class SoundManager(context: Context) {
                 renderFaceTrack(bpm, cnt, stageIndex)
             }
             eyeTracks[stageIndex] = data
+            data
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    // ---------- 颈部运动 BGM ----------
+    fun prepareNeckMusic(bpms: IntArray, counts: IntArray) {
+        neckBpms = bpms.copyOf()
+        neckCounts = counts.copyOf()
+        if (neckStarted) return
+        neckStarted = true
+        Thread {
+            try {
+                for (i in neckBpms.indices) {
+                    neckTracks[i] = loadOrRenderCached(neckCacheTag, i, neckBpms[i], neckCounts[i]) {
+                        renderFaceTrack(neckBpms[i], neckCounts[i], i)
+                    }
+                    neckLatches[i].countDown()
+                }
+            } catch (_: Throwable) {
+            } finally {
+                for (l in neckLatches) l.countDown()
+            }
+        }.start()
+    }
+
+    fun neckMusicPending(stageIndex: Int): Boolean =
+        neckStarted && stageIndex in neckLatches.indices && neckLatches[stageIndex].count > 0L
+
+    fun playNeckMusic(stageIndex: Int) {
+        stopMusic()
+        val data = ensureNeckTrack(stageIndex) ?: return
+        playPcm(data)
+    }
+
+    private fun ensureNeckTrack(stageIndex: Int): ShortArray? {
+        if (stageIndex !in neckTracks.indices) return null
+        val latch = neckLatches[stageIndex]
+        if (latch.count > 0L) {
+            try {
+                latch.await(6000, TimeUnit.MILLISECONDS)
+            } catch (_: InterruptedException) {
+            }
+        }
+        neckTracks[stageIndex]?.let { return it }
+        val bpm = neckBpms.getOrNull(stageIndex) ?: return null
+        val cnt = neckCounts.getOrNull(stageIndex) ?: return null
+        return try {
+            val data = loadOrRenderCached(neckCacheTag, stageIndex, bpm, cnt) {
+                renderFaceTrack(bpm, cnt, stageIndex)
+            }
+            neckTracks[stageIndex] = data
             data
         } catch (_: Throwable) {
             null

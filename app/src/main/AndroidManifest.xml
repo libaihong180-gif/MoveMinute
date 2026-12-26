@@ -30,5 +30,9 @@
             android:name=".EyeActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".NeckActivity"
+            android:exported="false" />
+
     </application>
 </manifest>
