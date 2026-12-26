@@ -631,8 +631,8 @@ class NeckActivity : Activity() {
         val txt = when (currentStage) {
             NeckRepository.NECK_FORWARD -> if (beat.phase == Phase.RAISE) "伸脖子" else "收回"
             NeckRepository.NECK_SIDE ->
-                if (beat.side == Side.LEFT) "向左歪头" else "向右歪头"
-            else -> if (beat.actionIndex < NeckRepository.ROLL_TURNS) "顺时针 →" else "逆时针 ←"
+                if (beat.side == Side.LEFT) "向左横脖子" else "向右横脖子"
+            else -> NeckRepository.STAR_LABELS[beat.actionIndex % 8]
         }
         promptChip.text = txt
     }

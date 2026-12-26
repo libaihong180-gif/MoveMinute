@@ -1,6 +1,6 @@
 package com.example.deskminute.data
 
-/** 颈部运动三步：乌龟伸脖 / 左右歪头 / 绕颈画圆 */
+/** 颈部运动三步：乌龟伸脖（45° 侧身展示）/ 新疆横脖子舞 / 米字拉伸 */
 data class NeckStage(
     /** 标签页文字 */
     val tab: String,
@@ -21,42 +21,44 @@ object NeckRepository {
 
     const val NECK_FORWARD = 0
     const val NECK_SIDE = 1
-    const val NECK_ROLL = 2
+    const val NECK_STAR = 2
 
-    /** 绕颈画圆：顺时针 10 圈后逆时针 10 圈 */
-    const val ROLL_TURNS = 10
+    /** 米字拉伸的 8 个方向：上、右上、右、右下、下、左下、左、左上 */
+    val STAR_DX = floatArrayOf(0f, 0.72f, 1f, 0.72f, 0f, -0.72f, -1f, -0.72f)
+    val STAR_DY = floatArrayOf(-1f, -0.72f, 0f, 0.72f, 1f, 0.72f, 0f, -0.72f)
+    val STAR_LABELS = arrayOf("向上", "右上", "向右", "右下", "向下", "左下", "向左", "左上")
 
     val COLOR_FORWARD = 0xFFFFC247.toInt()
-    val COLOR_SIDE = 0xFF2EE6E6.toInt()
-    val COLOR_ROLL = 0xFFFF8A3D.toInt()
+    val COLOR_SIDE = 0xFFFF8A3D.toInt()
+    val COLOR_STAR = 0xFF2EE6E6.toInt()
 
     val stages: List<NeckStage> = listOf(
         NeckStage(
             tab = "01 乌龟伸脖",
             title = "第1步 · 乌龟伸脖",
             desc = "伸脖子 → 收回",
-            tip = "下巴向前探出去像乌龟伸脖子，再慢慢收回来 · 跟着节拍",
-            bpm = 104,
+            tip = "下巴向前探出去像乌龟伸脖子，再收回来 · 跟着快节奏",
+            bpm = 120,
             actions = 24,
             accent = COLOR_FORWARD
         ),
         NeckStage(
-            tab = "02 左右歪头",
-            title = "第2步 · 左右侧倾",
-            desc = "向左歪头 → 向右歪头",
-            tip = "耳朵去找肩膀，向左歪完直接换右侧，肩膀保持放平 · 加快节奏",
-            bpm = 124,
+            tab = "02 横脖子舞",
+            title = "第2步 · 新疆横脖子舞",
+            desc = "向左横 → 向右横",
+            tip = "肩膀放平不动，头水平左右平移，像新疆舞那样横着动脖子 · 跟鼓点",
+            bpm = 132,
             actions = 32,
             accent = COLOR_SIDE
         ),
         NeckStage(
-            tab = "03 绕颈画圆",
-            title = "第3步 · 绕颈画圆",
-            desc = "头绕脖子转圈",
-            tip = "头带着脖子画最大的圆，顺时针 10 圈后逆时针 10 圈 · 慢慢来",
-            bpm = 84,
-            actions = 20,
-            accent = COLOR_ROLL
+            tab = "03 米字拉伸",
+            title = "第3步 · 米字拉伸",
+            desc = "八个方向拉伸颈部",
+            tip = "头依次向上、右上、右、右下、下、左下、左、左上轻轻拉伸，像写「米」字 · 放松肩颈",
+            bpm = 96,
+            actions = 24,
+            accent = COLOR_STAR
         )
     )
 

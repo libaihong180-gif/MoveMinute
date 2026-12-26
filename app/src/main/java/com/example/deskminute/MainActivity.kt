@@ -209,7 +209,7 @@ class MainActivity : Activity() {
         card.addView(titleRow)
 
         card.addView(TextView(this).apply {
-            text = "乌龟伸脖 · 左右歪头 · 绕颈画圆，跟着节拍动起来"
+            text = "乌龟伸脖 · 横脖子舞 · 米字拉伸，跟着节拍动起来"
             setTextColor(Palette.TEXT_SUB)
             textSize = 12.5f
             setLineSpacing(dp(4).toFloat(), 1f)

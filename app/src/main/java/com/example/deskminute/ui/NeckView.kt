@@ -36,8 +36,8 @@ class NeckView @JvmOverloads constructor(
 
     private var forward = 0f
     private var side = 0f
-    private var rollAngle = PI.toFloat()
-    private var rollAmount = 0f
+    private var dirX = 0f
+    private var dirY = 0f
     private var pulse = 0f
     private var currentStage = 0
     private var lastStage = -1
@@ -50,10 +50,6 @@ class NeckView @JvmOverloads constructor(
     /** 视觉提前量：抵消显示刷新与音频输出延迟 */
     private val visualLeadMs = 40L
     private val pulseMs = 190L
-    /** 绕颈画圆周期：1.4 秒一圈 */
-    private val rollPeriodMs = 1400f
-    /** 正转圈数：顺时针 10 圈后逆时针 10 圈 */
-    private val rollTurns = 10f
 
     private val choreo: Choreographer = Choreographer.getInstance()
 
@@ -113,8 +109,8 @@ class NeckView @JvmOverloads constructor(
     private fun resetState() {
         forward = 0f
         side = 0f
-        rollAngle = PI.toFloat()
-        rollAmount = 0f
+        dirX = 0f
+        dirY = 0f
         pulse = 0f
         lastStage = -1
         currentStage = cues.firstOrNull()?.stage ?: 0
@@ -125,27 +121,27 @@ class NeckView @JvmOverloads constructor(
         val out = ArrayList<Cue>()
         var cursor = 200L
         // 第1步：伸脖 → 收回 × 2
-        val b1 = 440L
+        val b1 = 420L
         for (k in 0 until 2) {
             out.add(Cue(NeckRepository.NECK_FORWARD, Side.BOTH, cursor, cursor + b1, k))
             cursor += b1 * 2
         }
-        cursor += 120
-        // 第2步：左歪 / 右歪 交替 × 4
-        val b2 = 310L
+        cursor += 140
+        // 第2步：左横 / 右横 × 4
+        val b2 = 300L
         for (k in 0 until 4) {
             val sd = if (k % 2 == 0) Side.LEFT else Side.RIGHT
             out.add(Cue(NeckRepository.NECK_SIDE, sd, cursor, cursor + b2, k))
             cursor += b2 * 2
         }
-        cursor += 120
-        // 第3步：绕颈转圈 16 拍
-        val b3 = 230L
-        for (k in 0 until 16) {
-            out.add(Cue(NeckRepository.NECK_ROLL, Side.BOTH, cursor, cursor + b3, k))
+        cursor += 140
+        // 第3步：米字拉伸 8 个方向
+        val b3 = 280L
+        for (k in 0 until 8) {
+            out.add(Cue(NeckRepository.NECK_STAR, Side.BOTH, cursor, cursor + b3, k))
             cursor += b3 * 2
         }
-        cursor += 300
+        cursor += 320
         cues = out
         demoLoopMs = cursor
     }
@@ -174,8 +170,8 @@ class NeckView @JvmOverloads constructor(
             lastStage = st
             forward = 0f
             side = 0f
-            rollAmount = 0f
-            rollAngle = PI.toFloat()
+            dirX = 0f
+            dirY = 0f
         }
         currentStage = st
         NeckRepository.stages.getOrNull(st)?.let { accent = it.accent }
@@ -187,12 +183,13 @@ class NeckView @JvmOverloads constructor(
                 for (c in stageCues) {
                     if (t >= c.raiseAt && t < c.lowerAt) target = 1f
                 }
-                forward += (target - forward) * if (target > forward) 0.55f else 0.42f
+                forward += (target - forward) * if (target > forward) 0.58f else 0.42f
                 side += (0f - side) * 0.40f
-                rollAmount += (0f - rollAmount) * 0.30f
+                dirX += (0f - dirX) * 0.40f
+                dirY += (0f - dirY) * 0.40f
             }
             NeckRepository.NECK_SIDE -> {
-                // 左右歪头：直接切换，中间不回正
+                // 新疆横脖子舞：头左右水平横移，直接切换不回中
                 var target = 0f
                 for (c in stageCues) {
                     if (c.raiseAt <= t) {
@@ -201,31 +198,26 @@ class NeckView @JvmOverloads constructor(
                         break
                     }
                 }
-                side += (target - side) * 0.60f
+                side += (target - side) * 0.56f
                 forward += (0f - forward) * 0.40f
-                rollAmount += (0f - rollAmount) * 0.30f
+                dirX += (0f - dirX) * 0.40f
+                dirY += (0f - dirY) * 0.40f
             }
             else -> {
-                // 绕颈画圆：固定 1.4 秒一圈，顺时针 10 圈后逆时针 10 圈
-                val first = stageCues.firstOrNull()
-                var angle = PI.toFloat()
-                if (first != null && t >= first.raiseAt) {
-                    val elapsed = (t - first.raiseAt).toFloat()
-                    if (demo) {
-                        val period = 560f
-                        val half = 2f * period
-                        val cyc = elapsed % (half * 2f)
-                        val turns = if (cyc < half) cyc / period else (half * 2f - cyc) / period
-                        angle = PI.toFloat() + turns * (2f * PI.toFloat())
+                // 米字拉伸：依次向上、右上、右、右下、下、左下、左、左上拉伸
+                var tx = 0f
+                var ty = 0f
+                for (c in stageCues) {
+                    if (c.raiseAt <= t) {
+                        val idx = c.actionIndex % 8
+                        tx = NeckRepository.STAR_DX[idx]
+                        ty = NeckRepository.STAR_DY[idx]
                     } else {
-                        val turns = (elapsed / rollPeriodMs).coerceAtMost(rollTurns * 2f)
-                        val rev = if (turns <= rollTurns) turns else rollTurns * 2f - turns
-                        angle = PI.toFloat() + rev * (2f * PI.toFloat())
+                        break
                     }
                 }
-                rollAngle = angle
-                val targetAmt = if (first != null && t >= first.raiseAt) 1f else 0f
-                rollAmount += (targetAmt - rollAmount) * 0.20f
+                dirX += (tx - dirX) * 0.46f
+                dirY += (ty - dirY) * 0.46f
                 forward += (0f - forward) * 0.40f
                 side += (0f - side) * 0.40f
             }
@@ -254,8 +246,8 @@ class NeckView @JvmOverloads constructor(
                 stage = currentStage,
                 forward = forward,
                 side = side,
-                rollAngle = rollAngle,
-                rollAmount = rollAmount,
+                dirX = dirX,
+                dirY = dirY,
                 pulse = if (active) pulse else 0f,
                 accent = accent
             )

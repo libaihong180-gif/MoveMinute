@@ -78,7 +78,7 @@ class SoundManager(context: Context) {
     private var eyeCounts = IntArray(0)
 
     // ---------- 颈部运动背景音乐 ----------
-    private val neckCacheTag = "neck_v1"
+    private val neckCacheTag = "neck_v2"
     private val neckTracks = arrayOfNulls<ShortArray>(3)
     private val neckLatches = Array(3) { CountDownLatch(1) }
     @Volatile
@@ -268,7 +268,7 @@ class SoundManager(context: Context) {
             try {
                 for (i in neckBpms.indices) {
                     neckTracks[i] = loadOrRenderCached(neckCacheTag, i, neckBpms[i], neckCounts[i]) {
-                        renderFaceTrack(neckBpms[i], neckCounts[i], i)
+                        renderNeckTrack(neckBpms[i], neckCounts[i], i)
                     }
                     neckLatches[i].countDown()
                 }
@@ -302,7 +302,7 @@ class SoundManager(context: Context) {
         val cnt = neckCounts.getOrNull(stageIndex) ?: return null
         return try {
             val data = loadOrRenderCached(neckCacheTag, stageIndex, bpm, cnt) {
-                renderFaceTrack(bpm, cnt, stageIndex)
+                renderNeckTrack(bpm, cnt, stageIndex)
             }
             neckTracks[stageIndex] = data
             data
@@ -638,6 +638,153 @@ class SoundManager(context: Context) {
                     addPluck(mix, start, swirlNote, stepMs * 1.6 / 1000.0, if (sub == 0) 0.30f else 0.20f)
                     if (evenBeat && sub == 0) {
                         for (m in chord) addStab(mix, start, m, beatMs * 0.9 / 1000.0, 0.24f)
+                    }
+                }
+            }
+        }
+
+        // 结尾淡出
+        val fade = (0.30 * sr).toInt()
+        for (i in 0 until fade) {
+            val idx = totalSamples - fade + i
+            if (idx in mix.indices) mix[idx] *= 1f - i.toFloat() / fade
+        }
+        // 峰值归一化并转 16bit PCM
+        var peak = 0f
+        for (v in mix) {
+            val a = abs(v)
+            if (a > peak) peak = a
+        }
+        val gain = if (peak > 0.92f) 0.92f / peak else 1f
+        val out = ShortArray(totalSamples)
+        for (i in mix.indices) {
+            out[i] = (mix[i] * gain * 32000f).toInt().coerceIn(-32000, 32000).toShort()
+        }
+        return out
+    }
+
+    /**
+     * 颈部运动 BGM（抖音神曲风卡点电子舞曲，三关各自适配节奏）：
+     * - 第1关 乌龟伸脖（120 BPM）：洗脑轻快电音波普，四拍底鼓 + 拍手 + 上瘾钩子旋律
+     * - 第2关 新疆横脖子舞（132 BPM）：新疆异域和声小调旋律 + 手鼓感 + 电音卡点
+     * - 第3关 米字拉伸（96 BPM）：舒缓治愈卡点，轻底鼓 + 温暖贝斯 + 循环钩子
+     */
+    private fun renderNeckTrack(bpm: Int, actions: Int, stage: Int): ShortArray {
+        val beatMs = 60000.0 / bpm
+        val totalBeats = actions * 2
+        val totalMs = leadInMs + totalBeats * beatMs + 480.0
+        val totalSamples = (totalMs * sr / 1000.0).toInt()
+        val mix = FloatArray(totalSamples)
+        val stepMs = beatMs / 4.0
+        val totalSteps = totalBeats * 4
+
+        val chords = arrayOf(
+            intArrayOf(57, 60, 64, 69),
+            intArrayOf(53, 57, 60, 65),
+            intArrayOf(60, 64, 67, 72),
+            intArrayOf(55, 59, 62, 67)
+        )
+        val roots = intArrayOf(45, 41, 48, 43)
+
+        // 第1关洗脑钩子（C 大调，16 步循环）
+        val hook0 = intArrayOf(76, 76, 79, 76, 81, 79, 76, 74, 76, 76, 79, 81, 79, 76, 74, 72)
+        // 第2关新疆风情音阶（D 和声小调 / 弗里吉亚属：D Eb F# G A Bb C）与旋律索引
+        val xinScale = intArrayOf(0, 1, 4, 5, 7, 8, 10, 12)
+        val xinMelody = intArrayOf(0, 4, 3, 4, 0, 5, 4, 3, 2, 4, 3, 1, 0, 1, 2, 4)
+        val xinChords = arrayOf(
+            intArrayOf(62, 66, 69, 74),
+            intArrayOf(60, 64, 67, 72),
+            intArrayOf(58, 62, 65, 70),
+            intArrayOf(57, 61, 64, 69)
+        )
+        val xinRoots = intArrayOf(38, 36, 34, 33)
+        // 第3关舒缓钩子（8 步循环，五声音阶）
+        val hook2 = intArrayOf(72, 76, 79, 81, 79, 76, 74, 76)
+
+        for (step in 0 until totalSteps) {
+            val beat = step / 4
+            val sub = step % 4
+            val start = ((leadInMs + step * stepMs) * sr / 1000.0).toInt()
+            if (start >= totalSamples) break
+            val evenBeat = beat % 2 == 0
+            val action = beat / 2
+            val bar = beat / 4
+            val chord = chords[bar % 4]
+            val root = roots[bar % 4]
+            val lastActionBeat = beat == totalBeats - 2
+
+            when (stage) {
+                0 -> {
+                    // 抖音轻快卡点：四拍底鼓 + 2/4 拍拍手 + 反拍开镲 + 8 分贝斯 + 洗脑钩子
+                    if (sub == 0) addKick(mix, start, if (beat % 4 == 0) 0.95f else 0.88f)
+                    if (sub == 0 && !evenBeat) addSnare(mix, start, 0.44f)
+                    if (sub == 2) addSnare(mix, start, 0.20f)
+                    if (sub == 2) addHat(mix, start, 0.22f)
+                    else if (sub == 1 || sub == 3) addHat(mix, start, 0.12f)
+                    else addHat(mix, start, 0.15f)
+                    if (sub == 0 && beat % 8 == 0) addCrash(mix, start, 0.20f)
+                    if (sub == 0 && lastActionBeat) addCrash(mix, start, 0.24f)
+                    // 反拍弹跳贝斯
+                    if (sub == 0) addBass(mix, start, root, beatMs * 0.42 / 1000.0, 0.46f)
+                    if (sub == 2) addBass(mix, start, root + 12, beatMs * 0.26 / 1000.0, 0.42f)
+                    // 洗脑钩子主旋律（16 分拨弦）
+                    val hn = hook0[step % 16]
+                    addPluck(mix, start, hn, stepMs * 1.5 / 1000.0, if (sub == 0) 0.30f else 0.20f)
+                    // 偶拍和弦 stab
+                    if (evenBeat && sub == 0) {
+                        for (m in chord) addStab(mix, start, m, beatMs * 0.42 / 1000.0, 0.22f)
+                    }
+                    // 每 2 拍一个上扬小 fill
+                    if (sub == 3 && beat % 2 == 1) {
+                        addPluck(mix, start, chord[3] + 12, stepMs * 1.2 / 1000.0, 0.18f)
+                    }
+                }
+                1 -> {
+                    // 新疆横脖子舞：手鼓感 + 四拍卡点 + 异域和声小调旋律
+                    val xChord = xinChords[bar % 4]
+                    val xRoot = xinRoots[bar % 4]
+                    val domOrOff = beat % 4
+                    if (sub == 0) addKick(mix, start, if (domOrOff == 0) 0.96f else 0.86f)
+                    if (sub == 0 && (domOrOff == 1 || domOrOff == 3)) addSnare(mix, start, 0.40f)
+                    // 手鼓 tek：反拍轻军鼓 + 碎镲
+                    if (sub == 2) addSnare(mix, start, 0.22f)
+                    if (sub == 1 || sub == 3) addSnare(mix, start, 0.13f)
+                    if (sub == 1 || sub == 3) addHat(mix, start, 0.18f) else addHat(mix, start, 0.12f)
+                    if (sub == 0 && beat % 8 == 0) addCrash(mix, start, 0.20f)
+                    if (sub == 0 && lastActionBeat) addCrash(mix, start, 0.24f)
+                    // 异域贝斯：主音 + 七度/八度跳进
+                    if (sub == 0) addBass(mix, start, xRoot, beatMs * 0.46 / 1000.0, 0.50f)
+                    if (sub == 2) addBass(mix, start, xRoot + 7, beatMs * 0.24 / 1000.0, 0.38f)
+                    if (sub == 3 && beat % 2 == 1) addBass(mix, start, xRoot + 8, beatMs * 0.20 / 1000.0, 0.34f)
+                    // 异域旋律（16 分拨弦，重音带一点颤音感：双拨）
+                    val mi = xinMelody[step % 16]
+                    val note = 62 + xinScale[mi]
+                    addPluck(mix, start, note, stepMs * 1.6 / 1000.0, if (sub == 0) 0.31f else 0.21f)
+                    if (sub == 2 && evenBeat) {
+                        addPluck(mix, start + (stepMs * 0.5 * sr / 1000.0).toInt(), note, stepMs * 1.2 / 1000.0, 0.16f)
+                    }
+                    if (evenBeat && sub == 0) {
+                        for (m in xChord) addStab(mix, start, m, beatMs * 0.38 / 1000.0, 0.21f)
+                    }
+                }
+                else -> {
+                    // 舒缓治愈卡点：轻底鼓 + 2/4 轻拍手 + 8 分踩镲 + 长音贝斯 + 五声音阶循环
+                    if (sub == 0) addKick(mix, start, if (beat % 4 == 0) 0.80f else 0.50f)
+                    if (sub == 0 && beat % 4 == 2) addSnare(mix, start, 0.30f)
+                    if (sub == 2) addHat(mix, start, 0.16f) else if (sub == 0) addHat(mix, start, 0.11f)
+                    if (sub == 0 && beat % 8 == 0) addCrash(mix, start, 0.16f)
+                    if (sub == 0 && lastActionBeat) addCrash(mix, start, 0.22f)
+                    if (sub == 0) addBass(mix, start, root, beatMs * 0.92 / 1000.0, 0.48f)
+                    if (sub == 2) addBass(mix, start, root + 7, beatMs * 0.36 / 1000.0, 0.30f)
+                    // 每 8 分音符一步的钩子旋律
+                    if (sub == 0 || sub == 2) {
+                        val idx = (beat * 2 + (if (sub == 2) 1 else 0)) % 8
+                        val n = hook2[idx] + (if (bar % 2 == 0) 0 else 0)
+                        addPluck(mix, start, n, stepMs * 2.6 / 1000.0, if (sub == 0) 0.26f else 0.20f)
+                    }
+                    // 每小节起始铺一层柔和和弦
+                    if (sub == 0 && beat % 4 == 0) {
+                        for (m in chord) addStab(mix, start, m, beatMs * 1.7 / 1000.0, 0.20f)
                     }
                 }
             }
