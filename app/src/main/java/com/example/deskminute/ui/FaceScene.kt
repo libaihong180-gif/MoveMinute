@@ -172,21 +172,6 @@ object FaceScene {
         canvas.drawArc(rect, 24f, 132f, false, paint)
         paint.style = Paint.Style.FILL
 
-        // ---- 侧边头发束（脸两侧自然垂落）----
-        paint.color = HAIR
-        hairPath.reset()
-        hairPath.moveTo(104f, 112f)
-        hairPath.cubicTo(96f, 146f, 100f, 184f, 120f, 206f)
-        hairPath.cubicTo(118f, 178f, 122f, 146f, 136f, 114f)
-        hairPath.close()
-        canvas.drawPath(hairPath, paint)
-        hairPath.reset()
-        hairPath.moveTo(256f, 112f)
-        hairPath.cubicTo(264f, 146f, 260f, 184f, 240f, 206f)
-        hairPath.cubicTo(242f, 178f, 238f, 146f, 224f, 114f)
-        hairPath.close()
-        canvas.drawPath(hairPath, paint)
-
         // ---- 脸颊鼓包（画在脸轮廓之前，向外突出形成鼓包）----
         paint.color = SKIN
         when (stage) {
@@ -215,18 +200,6 @@ object FaceScene {
         // 额头柔和提亮
         paint.color = withAlpha(SKIN_LIGHT, 150)
         rect.set(CX - 34f, 96f, CX + 34f, 132f)
-        canvas.drawOval(rect, paint)
-
-        // ---- 耳朵 ----
-        paint.color = SKIN_SHADE
-        rect.set(100f, 150f, 118f, 182f)
-        canvas.drawOval(rect, paint)
-        rect.set(242f, 150f, 260f, 182f)
-        canvas.drawOval(rect, paint)
-        paint.color = withAlpha(SKIN_DEEP, 160)
-        rect.set(104f, 158f, 114f, 174f)
-        canvas.drawOval(rect, paint)
-        rect.set(246f, 158f, 256f, 174f)
         canvas.drawOval(rect, paint)
 
         // ---- 外层鼓包描边（舌头顶腮 / 转圈，画在脸上更醒目）----
@@ -264,28 +237,31 @@ object FaceScene {
             }
         }
 
-        // ---- 刘海（空气感层次）----
+        // ---- 刘海：中分八字刘海 + 两侧修饰发束（清爽中性，男女皆宜）----
         paint.color = HAIR
         hairPath.reset()
-        hairPath.moveTo(102f, 152f)
-        hairPath.cubicTo(92f, 84f, 132f, 32f, 180f, 32f)
-        hairPath.cubicTo(228f, 32f, 268f, 84f, 258f, 152f)
-        hairPath.cubicTo(252f, 120f, 238f, 98f, 214f, 88f)
-        hairPath.cubicTo(196f, 102f, 164f, 106f, 142f, 96f)
-        hairPath.cubicTo(122f, 110f, 108f, 128f, 102f, 152f)
+        hairPath.moveTo(180f, 30f)
+        hairPath.cubicTo(236f, 28f, 270f, 74f, 262f, 140f)
+        hairPath.cubicTo(254f, 118f, 242f, 98f, 222f, 86f)
+        hairPath.cubicTo(216f, 106f, 206f, 121f, 196f, 131f)
+        hairPath.quadTo(194f, 104f, 180f, 64f)
+        hairPath.quadTo(166f, 104f, 164f, 131f)
+        hairPath.cubicTo(154f, 121f, 144f, 106f, 138f, 86f)
+        hairPath.cubicTo(118f, 98f, 106f, 118f, 98f, 140f)
+        hairPath.cubicTo(90f, 74f, 124f, 30f, 180f, 30f)
         hairPath.close()
         canvas.drawPath(hairPath, paint)
-        // 中间偏分的两缕刘海
+        // 两侧修饰发束（盖在脸颊两侧，修饰脸型）
         hairPath.reset()
-        hairPath.moveTo(182f, 56f)
-        hairPath.cubicTo(170f, 82f, 156f, 106f, 148f, 126f)
-        hairPath.cubicTo(166f, 114f, 180f, 94f, 188f, 66f)
+        hairPath.moveTo(100f, 130f)
+        hairPath.cubicTo(92f, 162f, 98f, 192f, 116f, 208f)
+        hairPath.cubicTo(113f, 182f, 117f, 156f, 130f, 128f)
         hairPath.close()
         canvas.drawPath(hairPath, paint)
         hairPath.reset()
-        hairPath.moveTo(188f, 56f)
-        hairPath.cubicTo(196f, 82f, 206f, 104f, 220f, 122f)
-        hairPath.cubicTo(204f, 110f, 194f, 92f, 184f, 64f)
+        hairPath.moveTo(260f, 130f)
+        hairPath.cubicTo(268f, 162f, 262f, 192f, 244f, 208f)
+        hairPath.cubicTo(247f, 182f, 243f, 156f, 230f, 128f)
         hairPath.close()
         canvas.drawPath(hairPath, paint)
         // 发丝高光
@@ -294,13 +270,17 @@ object FaceScene {
         paint.strokeCap = Paint.Cap.ROUND
         paint.color = withAlpha(HAIR_HI, 200)
         hairPath.reset()
-        hairPath.moveTo(134f, 76f)
-        hairPath.quadTo(180f, 46f, 226f, 74f)
+        hairPath.moveTo(136f, 72f)
+        hairPath.quadTo(180f, 44f, 224f, 70f)
         canvas.drawPath(hairPath, paint)
-        paint.color = withAlpha(HAIR_HI, 140)
+        paint.color = withAlpha(HAIR_HI, 150)
         hairPath.reset()
-        hairPath.moveTo(150f, 92f)
-        hairPath.quadTo(170f, 76f, 190f, 74f)
+        hairPath.moveTo(128f, 96f)
+        hairPath.quadTo(140f, 70f, 162f, 56f)
+        canvas.drawPath(hairPath, paint)
+        hairPath.reset()
+        hairPath.moveTo(232f, 96f)
+        hairPath.quadTo(220f, 70f, 198f, 56f)
         canvas.drawPath(hairPath, paint)
         paint.style = Paint.Style.FILL
 
@@ -430,7 +410,7 @@ object FaceScene {
 
     /** 杏仁形大眼：眼白 + 棕调虹膜 + 高光 + 上睫毛 */
     private fun drawEye(canvas: Canvas, cx: Float, cy: Float, ry: Float, outerDir: Float) {
-        val hw = 16f
+        val hw = 17f
         val hh = ry
         eyePath.reset()
         eyePath.moveTo(cx - hw, cy + 0.5f)
@@ -453,20 +433,20 @@ object FaceScene {
         val ix = cx
         val iy = cy - 0.5f
         paint.color = IRIS
-        canvas.drawCircle(ix, iy, 9.8f, paint)
+        canvas.drawCircle(ix, iy, 10.4f, paint)
         paint.color = IRIS_LIGHT
-        rect.set(ix - 8.6f, iy - 3.6f, ix + 8.6f, iy + 9.4f)
+        rect.set(ix - 9.2f, iy - 3.8f, ix + 9.2f, iy + 10f)
         canvas.drawOval(rect, paint)
         paint.color = IRIS
-        canvas.drawCircle(ix, iy - 1.2f, 7.2f, paint)
+        canvas.drawCircle(ix, iy - 1.2f, 7.7f, paint)
         // 瞳孔
         paint.color = PUPIL
-        canvas.drawCircle(ix, iy - 0.2f, 4.3f, paint)
+        canvas.drawCircle(ix, iy - 0.2f, 4.7f, paint)
         // 高光
         paint.color = 0xFFFFFFFF.toInt()
-        canvas.drawCircle(ix - 3.6f, iy - 3.8f, 3.1f, paint)
+        canvas.drawCircle(ix - 3.9f, iy - 4.1f, 3.3f, paint)
         paint.color = withAlpha(0xFFFFFFFF.toInt(), 190)
-        canvas.drawCircle(ix + 3.4f, iy + 3.2f, 1.5f, paint)
+        canvas.drawCircle(ix + 3.6f, iy + 3.4f, 1.6f, paint)
         canvas.restore()
 
         // 上睫毛线
@@ -482,7 +462,7 @@ object FaceScene {
         paint.strokeWidth = 2.4f
         eyePath.reset()
         eyePath.moveTo(cx + outerDir * (hw + 0.5f), cy + 0.5f)
-        eyePath.lineTo(cx + outerDir * (hw + 5.5f), cy - 2.2f)
+        eyePath.lineTo(cx + outerDir * (hw + 5.8f), cy - 2.4f)
         canvas.drawPath(eyePath, paint)
         // 下眼睑淡线
         paint.strokeWidth = 1.4f

@@ -84,8 +84,8 @@ class MainActivity : Activity() {
         ))
 
         col.addView(buildBrandRow())
-        col.addView(buildFaceModule())
         col.addView(buildEyeModule())
+        col.addView(buildFaceModule())
         col.addView(buildHero())
         col.addView(buildStatsRow())
         col.addView(buildSectionHeader())
