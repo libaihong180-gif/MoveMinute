@@ -68,6 +68,15 @@ class SoundManager(context: Context) {
     private var faceBpms = IntArray(0)
     private var faceCounts = IntArray(0)
 
+    // ---------- 转眼球背景音乐（与瘦脸同一套合成器，独立缓存） ----------
+    private val eyeCacheTag = "eye_v1"
+    private val eyeTracks = arrayOfNulls<ShortArray>(3)
+    private val eyeLatches = Array(3) { CountDownLatch(1) }
+    @Volatile
+    private var eyeStarted = false
+    private var eyeBpms = IntArray(0)
+    private var eyeCounts = IntArray(0)
+
     private var musicTrack: AudioTrack? = null
 
     fun load() {
@@ -181,6 +190,59 @@ class SoundManager(context: Context) {
                 renderFaceTrack(bpm, cnt, stageIndex)
             }
             faceTracks[stageIndex] = data
+            data
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    // ---------- 转眼球 BGM ----------
+    fun prepareEyeMusic(bpms: IntArray, counts: IntArray) {
+        eyeBpms = bpms.copyOf()
+        eyeCounts = counts.copyOf()
+        if (eyeStarted) return
+        eyeStarted = true
+        Thread {
+            try {
+                for (i in eyeBpms.indices) {
+                    eyeTracks[i] = loadOrRenderCached(eyeCacheTag, i, eyeBpms[i], eyeCounts[i]) {
+                        renderFaceTrack(eyeBpms[i], eyeCounts[i], i)
+                    }
+                    eyeLatches[i].countDown()
+                }
+            } catch (_: Throwable) {
+            } finally {
+                for (l in eyeLatches) l.countDown()
+            }
+        }.start()
+    }
+
+    fun eyeMusicPending(stageIndex: Int): Boolean =
+        eyeStarted && stageIndex in eyeLatches.indices && eyeLatches[stageIndex].count > 0L
+
+    fun playEyeMusic(stageIndex: Int) {
+        stopMusic()
+        val data = ensureEyeTrack(stageIndex) ?: return
+        playPcm(data)
+    }
+
+    private fun ensureEyeTrack(stageIndex: Int): ShortArray? {
+        if (stageIndex !in eyeTracks.indices) return null
+        val latch = eyeLatches[stageIndex]
+        if (latch.count > 0L) {
+            try {
+                latch.await(6000, TimeUnit.MILLISECONDS)
+            } catch (_: InterruptedException) {
+            }
+        }
+        eyeTracks[stageIndex]?.let { return it }
+        val bpm = eyeBpms.getOrNull(stageIndex) ?: return null
+        val cnt = eyeCounts.getOrNull(stageIndex) ?: return null
+        return try {
+            val data = loadOrRenderCached(eyeCacheTag, stageIndex, bpm, cnt) {
+                renderFaceTrack(bpm, cnt, stageIndex)
+            }
+            eyeTracks[stageIndex] = data
             data
         } catch (_: Throwable) {
             null

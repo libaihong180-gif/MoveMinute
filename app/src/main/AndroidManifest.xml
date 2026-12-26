@@ -26,5 +26,9 @@
             android:name=".FaceActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".EyeActivity"
+            android:exported="false" />
+
     </application>
 </manifest>

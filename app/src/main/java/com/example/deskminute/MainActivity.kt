@@ -13,8 +13,10 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.example.deskminute.data.Exercise
 import com.example.deskminute.data.ExerciseRepository
+import com.example.deskminute.data.EyeRepository
 import com.example.deskminute.data.FaceRepository
 import com.example.deskminute.ui.BackdropView
+import com.example.deskminute.ui.EyeView
 import com.example.deskminute.ui.FaceView
 import com.example.deskminute.ui.Palette
 import com.example.deskminute.ui.PreviewView
@@ -36,6 +38,7 @@ class MainActivity : Activity() {
     private lateinit var totalValue: TextView
     private lateinit var streakValue: TextView
     private lateinit var faceDemo: FaceView
+    private lateinit var eyeDemo: EyeView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,11 +51,13 @@ class MainActivity : Activity() {
         super.onResume()
         refreshStats()
         faceDemo.startDemo()
+        eyeDemo.startDemo()
     }
 
     override fun onPause() {
         super.onPause()
         faceDemo.stopDemo()
+        eyeDemo.stopDemo()
     }
 
     private fun buildRoot(): View {
@@ -80,6 +85,7 @@ class MainActivity : Activity() {
 
         col.addView(buildBrandRow())
         col.addView(buildFaceModule())
+        col.addView(buildEyeModule())
         col.addView(buildHero())
         col.addView(buildStatsRow())
         col.addView(buildSectionHeader())
@@ -227,6 +233,145 @@ class MainActivity : Activity() {
         })
         bottomRow.addView(TextView(this).apply {
             text = "开始瘦脸 →"
+            setTextColor(Palette.INK)
+            textSize = 14f
+            setTypeface(boldTypeface())
+            gravity = Gravity.CENTER
+            background = gradientBg(
+                colors = intArrayOf(accent, mixColors(accent, Color.WHITE, 0.30f)),
+                radiusDp = 17,
+                orientation = GradientDrawable.Orientation.LEFT_RIGHT
+            )
+            setPadding(dp(18), dp(9), dp(18), dp(9))
+        })
+        card.addView(bottomRow)
+        return card
+    }
+
+    // ---------- 转眼球模块（首页第二张，与瘦脸卡片同结构） ----------
+    private fun buildEyeModule(): View {
+        val accent = Palette.CYAN
+        val cardBg = gradientBg(
+            colors = intArrayOf(
+                mixColors(Palette.SURFACE_HI, accent, 0.10f),
+                mixColors(Palette.SURFACE, accent, 0.04f)
+            ),
+            radiusDp = 28,
+            orientation = GradientDrawable.Orientation.TOP_BOTTOM,
+            strokeDp = 1,
+            strokeColor = withAlpha(accent, 70)
+        )
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ripple(cardBg, 28, withAlpha(accent, 45))
+            setPadding(dp(12), dp(12), dp(12), dp(14))
+            isClickable = true
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, EyeActivity::class.java))
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(12)
+                bottomMargin = dp(4)
+            }
+        }
+
+        // 顶部演示区（与跟练页同一套 EyeView）
+        val band = FrameLayout(this).apply {
+            background = gradientBg(
+                colors = intArrayOf(
+                    mixColors(Palette.SURFACE_HI, accent, 0.26f),
+                    mixColors(Palette.SURFACE, accent, 0.06f)
+                ),
+                radiusDp = 20,
+                orientation = GradientDrawable.Orientation.TL_BR,
+                strokeDp = 1,
+                strokeColor = withAlpha(accent, 45)
+            )
+        }
+        eyeDemo = EyeView(this)
+        band.addView(eyeDemo, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        band.addView(TextView(this).apply {
+            text = "眼部微练"
+            setTextColor(withAlpha(Palette.TEXT, 210))
+            textSize = 11f
+            setTypeface(boldTypeface())
+            background = roundBg(withAlpha(Palette.INK, 150), 10)
+            setPadding(dp(9), dp(4), dp(9), dp(4))
+        }, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START
+        ).apply {
+            leftMargin = dp(12)
+            topMargin = dp(12)
+        })
+        band.addView(TextView(this).apply {
+            text = "3 步"
+            setTextColor(accent)
+            textSize = 11f
+            setTypeface(boldTypeface())
+            background = roundBg(withAlpha(Palette.INK, 150), 10)
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+        }, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END
+        ).apply {
+            rightMargin = dp(12)
+            topMargin = dp(12)
+        })
+        card.addView(band, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(150)
+        ))
+
+        // 标题
+        val titleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), 0, dp(4), 0)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(14) }
+        }
+        titleRow.addView(TextView(this).apply {
+            text = "转眼球"
+            setTextColor(Palette.TEXT)
+            textSize = 21f
+            setTypeface(boldTypeface())
+            includeFontPadding = false
+        })
+        titleRow.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        card.addView(titleRow)
+
+        // 简短说明
+        card.addView(TextView(this).apply {
+            text = "上下 · 左右 · 环绕，跟着节拍转动眼球"
+            setTextColor(Palette.TEXT_SUB)
+            textSize = 12.5f
+            setLineSpacing(dp(4).toFloat(), 1f)
+            setPadding(dp(4), 0, dp(4), 0)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(9) }
+        })
+
+        // 底部：开始按钮
+        val bottomRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), 0, 0, 0)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(14) }
+        }
+        bottomRow.addView(TextView(this).apply {
+            text = "节拍同步 · 每步专属 BGM"
+            setTextColor(Palette.TEXT_MUTED)
+            textSize = 11f
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        bottomRow.addView(TextView(this).apply {
+            text = "开始转眼 →"
             setTextColor(Palette.INK)
             textSize = 14f
             setTypeface(boldTypeface())
