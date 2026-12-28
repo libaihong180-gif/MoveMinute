@@ -11,12 +11,14 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.example.deskminute.data.BellyRepository
 import com.example.deskminute.data.Exercise
 import com.example.deskminute.data.ExerciseRepository
 import com.example.deskminute.data.EyeRepository
 import com.example.deskminute.data.FaceRepository
 import com.example.deskminute.data.NeckRepository
 import com.example.deskminute.ui.BackdropView
+import com.example.deskminute.ui.BellyView
 import com.example.deskminute.ui.EyeView
 import com.example.deskminute.ui.FaceView
 import com.example.deskminute.ui.NeckView
@@ -42,6 +44,7 @@ class MainActivity : Activity() {
     private lateinit var faceDemo: FaceView
     private lateinit var eyeDemo: EyeView
     private lateinit var neckDemo: NeckView
+    private lateinit var bellyDemo: BellyView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,6 +59,7 @@ class MainActivity : Activity() {
         faceDemo.startDemo()
         eyeDemo.startDemo()
         neckDemo.startDemo()
+        bellyDemo.startDemo()
     }
 
     override fun onPause() {
@@ -63,6 +67,7 @@ class MainActivity : Activity() {
         faceDemo.stopDemo()
         eyeDemo.stopDemo()
         neckDemo.stopDemo()
+        bellyDemo.stopDemo()
     }
 
     private fun buildRoot(): View {
@@ -90,6 +95,7 @@ class MainActivity : Activity() {
 
         col.addView(buildBrandRow())
         col.addView(buildNeckModule())
+        col.addView(buildBellyModule())
         col.addView(buildEyeModule())
         col.addView(buildFaceModule())
         col.addView(buildHero())
@@ -113,6 +119,141 @@ class MainActivity : Activity() {
         })
 
         return root
+    }
+
+    // ---------- 瘦肚子模块（首页第二张，无关卡单曲卡点） ----------
+    private fun buildBellyModule(): View {
+        val accent = BellyRepository.COLOR
+        val cardBg = gradientBg(
+            colors = intArrayOf(
+                mixColors(Palette.SURFACE_HI, accent, 0.10f),
+                mixColors(Palette.SURFACE, accent, 0.04f)
+            ),
+            radiusDp = 28,
+            orientation = GradientDrawable.Orientation.TOP_BOTTOM,
+            strokeDp = 1,
+            strokeColor = withAlpha(accent, 70)
+        )
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ripple(cardBg, 28, withAlpha(accent, 45))
+            setPadding(dp(12), dp(12), dp(12), dp(14))
+            isClickable = true
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, BellyActivity::class.java))
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(12)
+                bottomMargin = dp(4)
+            }
+        }
+
+        val band = FrameLayout(this).apply {
+            background = gradientBg(
+                colors = intArrayOf(
+                    mixColors(Palette.SURFACE_HI, accent, 0.26f),
+                    mixColors(Palette.SURFACE, accent, 0.06f)
+                ),
+                radiusDp = 20,
+                orientation = GradientDrawable.Orientation.TL_BR,
+                strokeDp = 1,
+                strokeColor = withAlpha(accent, 45)
+            )
+        }
+        bellyDemo = BellyView(this)
+        band.addView(bellyDemo, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        band.addView(TextView(this).apply {
+            text = "腹部微练"
+            setTextColor(withAlpha(Palette.TEXT, 210))
+            textSize = 11f
+            setTypeface(boldTypeface())
+            background = roundBg(withAlpha(Palette.INK, 150), 10)
+            setPadding(dp(9), dp(4), dp(9), dp(4))
+        }, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START
+        ).apply {
+            leftMargin = dp(12)
+            topMargin = dp(12)
+        })
+        band.addView(TextView(this).apply {
+            text = "单曲卡点"
+            setTextColor(accent)
+            textSize = 11f
+            setTypeface(boldTypeface())
+            background = roundBg(withAlpha(Palette.INK, 150), 10)
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+        }, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END
+        ).apply {
+            rightMargin = dp(12)
+            topMargin = dp(12)
+        })
+        card.addView(band, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(150)
+        ))
+
+        val titleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), 0, dp(4), 0)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(14) }
+        }
+        titleRow.addView(TextView(this).apply {
+            text = "瘦肚子"
+            setTextColor(Palette.TEXT)
+            textSize = 21f
+            setTypeface(boldTypeface())
+            includeFontPadding = false
+        })
+        titleRow.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        card.addView(titleRow)
+
+        card.addView(TextView(this).apply {
+            text = "吸肚子卡点 · 跟着节奏收紧核心"
+            setTextColor(Palette.TEXT_SUB)
+            textSize = 12.5f
+            setLineSpacing(dp(4).toFloat(), 1f)
+            setPadding(dp(4), 0, dp(4), 0)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(9) }
+        })
+
+        val bottomRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), 0, 0, 0)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(14) }
+        }
+        bottomRow.addView(TextView(this).apply {
+            text = "单曲卡点 · 跟着节奏吸腹"
+            setTextColor(Palette.TEXT_MUTED)
+            textSize = 11f
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        bottomRow.addView(TextView(this).apply {
+            text = "开始收腹 →"
+            setTextColor(Palette.INK)
+            textSize = 14f
+            setTypeface(boldTypeface())
+            gravity = Gravity.CENTER
+            background = gradientBg(
+                colors = intArrayOf(accent, mixColors(accent, Color.WHITE, 0.30f)),
+                radiusDp = 17,
+                orientation = GradientDrawable.Orientation.LEFT_RIGHT
+            )
+            setPadding(dp(18), dp(9), dp(18), dp(9))
+        })
+        card.addView(bottomRow)
+        return card
     }
 
     // ---------- 颈部运动模块（首页最顶上第一张） ----------

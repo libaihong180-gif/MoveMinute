@@ -86,6 +86,15 @@ class SoundManager(context: Context) {
     private var neckBpms = IntArray(0)
     private var neckCounts = IntArray(0)
 
+    // ---------- 瘦肚子背景音乐（单曲卡点） ----------
+    private val bellyCacheTag = "belly_v1"
+    private var bellyTrack: ShortArray? = null
+    private val bellyLatch = CountDownLatch(1)
+    @Volatile
+    private var bellyStarted = false
+    private var bellyBpm = 0
+    private var bellyActions = 0
+
     private var musicTrack: AudioTrack? = null
 
     fun load() {
@@ -305,6 +314,52 @@ class SoundManager(context: Context) {
                 renderNeckTrack(bpm, cnt, stageIndex)
             }
             neckTracks[stageIndex] = data
+            data
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    // ---------- 瘦肚子 BGM（单曲） ----------
+    fun prepareBellyMusic(bpm: Int, actions: Int) {
+        bellyBpm = bpm
+        bellyActions = actions
+        if (bellyStarted) return
+        bellyStarted = true
+        Thread {
+            try {
+                bellyTrack = loadOrRenderCached(bellyCacheTag, 0, bellyBpm, bellyActions) {
+                    renderBellyTrack(bellyBpm, bellyActions)
+                }
+            } catch (_: Throwable) {
+            } finally {
+                bellyLatch.countDown()
+            }
+        }.start()
+    }
+
+    fun bellyMusicPending(): Boolean = bellyStarted && bellyLatch.count > 0L
+
+    fun playBellyMusic() {
+        stopMusic()
+        val data = ensureBellyTrack() ?: return
+        playPcm(data)
+    }
+
+    private fun ensureBellyTrack(): ShortArray? {
+        if (bellyLatch.count > 0L) {
+            try {
+                bellyLatch.await(6000, TimeUnit.MILLISECONDS)
+            } catch (_: InterruptedException) {
+            }
+        }
+        bellyTrack?.let { return it }
+        if (bellyBpm <= 0 || bellyActions <= 0) return null
+        return try {
+            val data = loadOrRenderCached(bellyCacheTag, 0, bellyBpm, bellyActions) {
+                renderBellyTrack(bellyBpm, bellyActions)
+            }
+            bellyTrack = data
             data
         } catch (_: Throwable) {
             null
@@ -785,6 +840,154 @@ class SoundManager(context: Context) {
                     // 每小节起始铺一层柔和和弦
                     if (sub == 0 && beat % 4 == 0) {
                         for (m in chord) addStab(mix, start, m, beatMs * 1.7 / 1000.0, 0.20f)
+                    }
+                }
+            }
+        }
+
+        // 结尾淡出
+        val fade = (0.30 * sr).toInt()
+        for (i in 0 until fade) {
+            val idx = totalSamples - fade + i
+            if (idx in mix.indices) mix[idx] *= 1f - i.toFloat() / fade
+        }
+        // 峰值归一化并转 16bit PCM
+        var peak = 0f
+        for (v in mix) {
+            val a = abs(v)
+            if (a > peak) peak = a
+        }
+        val gain = if (peak > 0.92f) 0.92f / peak else 1f
+        val out = ShortArray(totalSamples)
+        for (i in mix.indices) {
+            out[i] = (mix[i] * gain * 32000f).toInt().coerceIn(-32000, 32000).toShort()
+        }
+        return out
+    }
+
+    /**
+     * 瘦肚子 BGM（128 BPM 抖音卡点电子舞曲，原创离线合成，单曲约 1 分钟）：
+     * 结构：前奏 4 小节 → 蓄力 4 小节（16 分军鼓滚奏 + 半音上行 riser）→ 高潮 Drop 8 小节 →
+     * 间奏 4 小节 → 二次蓄力 4 小节 → 终极 Drop 8 小节（叠高八度旋律 + 16 分踩镲）。
+     * 每个动作 2 拍：偶数拍（吸肚子）重音底鼓 + 拍手 + 和弦 stab，奇数拍（放松）轻底鼓 + 反拍开镲。
+     */
+    private fun renderBellyTrack(bpm: Int, actions: Int): ShortArray {
+        val beatMs = 60000.0 / bpm
+        val totalBeats = actions * 2
+        val totalMs = leadInMs + totalBeats * beatMs + 480.0
+        val totalSamples = (totalMs * sr / 1000.0).toInt()
+        val mix = FloatArray(totalSamples)
+        val stepMs = beatMs / 4.0
+        val totalSteps = totalBeats * 4
+
+        val chords = arrayOf(
+            intArrayOf(57, 60, 64, 69),
+            intArrayOf(53, 57, 60, 65),
+            intArrayOf(60, 64, 67, 72),
+            intArrayOf(55, 59, 62, 67)
+        )
+        val roots = intArrayOf(45, 41, 48, 43)
+        // 主钩子旋律（A 小调，16 步循环）
+        val hook = intArrayOf(76, 76, 74, 76, 79, 76, 74, 72, 69, 72, 74, 76, 79, 81, 79, 76)
+
+        for (step in 0 until totalSteps) {
+            val beat = step / 4
+            val sub = step % 4
+            val start = ((leadInMs + step * stepMs) * sr / 1000.0).toInt()
+            if (start >= totalSamples) break
+            val evenBeat = beat % 2 == 0
+            val bar = beat / 4
+            val barBeat = beat % 4
+            val chord = chords[bar % 4]
+            val root = roots[bar % 4]
+            val lastRaise = beat == totalBeats - 2
+
+            val section = when (bar) {
+                in 0..3 -> 0
+                in 4..7 -> 1
+                in 8..15 -> 2
+                in 16..19 -> 3
+                in 20..23 -> 4
+                else -> 5
+            }
+            val buildProgress = when (section) {
+                1 -> (((bar - 4) * 4 + barBeat) + sub / 4f) / 16f
+                4 -> (((bar - 20) * 4 + barBeat) + sub / 4f) / 16f
+                else -> 0f
+            }
+
+            when (section) {
+                0 -> {
+                    // 前奏：轻底鼓 + 拍手 + 8 分踩镲 + 钩子引入
+                    if (sub == 0) addKick(mix, start, if (evenBeat) 0.82f else 0.62f)
+                    if (sub == 2) addHat(mix, start, 0.20f) else if (sub == 0) addHat(mix, start, 0.10f)
+                    if (evenBeat && sub == 0) addSnare(mix, start, 0.30f)
+                    if (sub == 0) addBass(mix, start, root, beatMs * 0.42 / 1000.0, 0.40f)
+                    if (sub == 2) addBass(mix, start, root + 12, beatMs * 0.24 / 1000.0, 0.28f)
+                    addPluck(mix, start, hook[step % 16], stepMs * 1.4 / 1000.0, if (sub == 0) 0.28f else 0.18f)
+                    if (barBeat == 0 && sub == 0) {
+                        for (m in chord) addStab(mix, start, m, beatMs * 0.9 / 1000.0, 0.18f)
+                    }
+                    if (sub == 0 && beat % 8 == 0) addCrash(mix, start, 0.16f)
+                }
+                1, 4 -> {
+                    // 蓄力：底鼓保持 + 16 分军鼓滚奏渐强 + 半音上行 riser
+                    if (sub == 0) addKick(mix, start, 0.86f + 0.08f * buildProgress)
+                    if (sub == 2) addHat(mix, start, 0.18f) else if (sub == 0) addHat(mix, start, 0.10f)
+                    if (sub == 0) addSnare(mix, start, 0.28f + 0.12f * buildProgress)
+                    val rollAmp = 0.05f + 0.24f * buildProgress
+                    addSnare(mix, start, rollAmp * if (sub == 0 || sub == 2) 1f else 0.62f)
+                    if (sub == 0) addBass(mix, start, root, beatMs * 0.40 / 1000.0, 0.42f)
+                    if (sub == 2) addBass(mix, start, root + 12, beatMs * 0.22 / 1000.0, 0.32f)
+                    if (sub == 0 || sub == 2) {
+                        val localBeat = (bar - if (section == 1) 4 else 20) * 4 + barBeat
+                        val riseIdx = localBeat * 2 + if (sub == 2) 1 else 0
+                        addPluck(mix, start, 60 + riseIdx, stepMs * 1.6 / 1000.0, 0.10f + 0.18f * buildProgress)
+                    }
+                }
+                3 -> {
+                    // 间奏：半拍感，轻底鼓 + 长和弦垫 + 长音贝斯，留出呼吸感
+                    if (sub == 0 && barBeat % 2 == 0) addKick(mix, start, 0.70f)
+                    if (sub == 2) addHat(mix, start, 0.16f) else if (sub == 0) addHat(mix, start, 0.09f)
+                    if (evenBeat && sub == 0) addSnare(mix, start, 0.18f)
+                    if (sub == 0 && barBeat == 0) {
+                        addCrash(mix, start, 0.14f)
+                        for (m in chord) addStab(mix, start, m, beatMs * 2.6 / 1000.0, 0.20f)
+                        addBass(mix, start, root, beatMs * 2.8 / 1000.0, 0.46f)
+                    }
+                    if (sub == 0 || sub == 2) {
+                        val idx = ((bar - 16) * 8 + barBeat * 2 + if (sub == 2) 1 else 0) % 16
+                        addPluck(mix, start, hook[idx], stepMs * 2.2 / 1000.0, 0.24f)
+                    }
+                }
+                else -> {
+                    // 高潮 Drop / 终极 Drop：四拍底鼓 + 重拍拍手 + 滚动贝斯 + 洗脑钩子 + 和弦 stab
+                    val final = section == 5
+                    if (sub == 0) addKick(mix, start, if (evenBeat) 0.97f else 0.86f)
+                    if (evenBeat && sub == 0) addSnare(mix, start, 0.46f)
+                    if (sub == 2) addSnare(mix, start, 0.16f)
+                    if (sub == 2) addHat(mix, start, 0.25f)
+                    else if (sub == 0) addHat(mix, start, 0.14f)
+                    else addHat(mix, start, 0.11f)
+                    if (final && (sub == 1 || sub == 3)) addHat(mix, start, 0.10f)
+                    if (barBeat == 0 && sub == 0) addCrash(mix, start, 0.27f)
+                    if (sub == 0 && lastRaise) addCrash(mix, start, 0.30f)
+                    // 滚动贝斯
+                    if (sub == 0) addBass(mix, start, root, beatMs * 0.42 / 1000.0, 0.52f)
+                    if (sub == 1) addBass(mix, start, root, beatMs * 0.20 / 1000.0, 0.28f)
+                    if (sub == 2) addBass(mix, start, root + 12, beatMs * 0.24 / 1000.0, 0.42f)
+                    if (sub == 3) addBass(mix, start, root + 7, beatMs * 0.18 / 1000.0, 0.34f)
+                    // 洗脑钩子旋律
+                    val hn = hook[step % 16]
+                    addPluck(mix, start, hn, stepMs * 1.5 / 1000.0, if (sub == 0) 0.32f else 0.20f)
+                    if (final && sub == 0) {
+                        addPluck(mix, start, hn + 12, stepMs * 1.2 / 1000.0, 0.14f)
+                    }
+                    if (evenBeat && sub == 0) {
+                        for (m in chord) addStab(mix, start, m, beatMs * 0.5 / 1000.0, 0.25f)
+                    }
+                    if (evenBeat && sub == 2) {
+                        addPluck(mix, start, chord[3] + 12, stepMs * 2.4 / 1000.0, 0.22f)
                     }
                 }
             }
