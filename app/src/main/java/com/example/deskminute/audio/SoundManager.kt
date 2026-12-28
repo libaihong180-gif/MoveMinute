@@ -41,6 +41,7 @@ class SoundManager(context: Context) {
     private var lead = 0
     private var count = 0
     private val dir: File = context.filesDir
+    private val assets = context.assets
 
     /** C 大调五声音阶（半音偏移），循环弹出旋律，与 BGM 的 C/Am 和声兼容 */
     private val pentatonic = intArrayOf(0, 2, 4, 7, 9, 12, 14, 16)
@@ -86,8 +87,7 @@ class SoundManager(context: Context) {
     private var neckBpms = IntArray(0)
     private var neckCounts = IntArray(0)
 
-    // ---------- 瘦肚子背景音乐（单曲卡点） ----------
-    private val bellyCacheTag = "belly_v1"
+    // ---------- 瘦肚子 BGM（单曲：热门卡点音乐剪辑版，内置 assets/belly_bgm.pcm） ----------
     private var bellyTrack: ShortArray? = null
     private val bellyLatch = CountDownLatch(1)
     @Volatile
@@ -328,9 +328,7 @@ class SoundManager(context: Context) {
         bellyStarted = true
         Thread {
             try {
-                bellyTrack = loadOrRenderCached(bellyCacheTag, 0, bellyBpm, bellyActions) {
-                    renderBellyTrack(bellyBpm, bellyActions)
-                }
+                bellyTrack = loadBellyPcm() ?: renderBellyTrack(bellyBpm, bellyActions)
             } catch (_: Throwable) {
             } finally {
                 bellyLatch.countDown()
@@ -354,13 +352,26 @@ class SoundManager(context: Context) {
             }
         }
         bellyTrack?.let { return it }
-        if (bellyBpm <= 0 || bellyActions <= 0) return null
         return try {
-            val data = loadOrRenderCached(bellyCacheTag, 0, bellyBpm, bellyActions) {
-                renderBellyTrack(bellyBpm, bellyActions)
-            }
+            val data = loadBellyPcm()
+                ?: if (bellyBpm > 0 && bellyActions > 0) renderBellyTrack(bellyBpm, bellyActions) else null
             bellyTrack = data
             data
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    /** 读取内置剪辑版卡点音乐（44.1kHz 单声道 16bit PCM，已前置 300ms 静音对齐首拍） */
+    private fun loadBellyPcm(): ShortArray? {
+        return try {
+            assets.open("belly_bgm.pcm").use { input ->
+                val bytes = input.readBytes()
+                val bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+                val out = ShortArray(bytes.size / 2)
+                bb.asShortBuffer().get(out)
+                out
+            }
         } catch (_: Throwable) {
             null
         }
@@ -866,7 +877,8 @@ class SoundManager(context: Context) {
     }
 
     /**
-     * 瘦肚子 BGM（128 BPM 抖音卡点电子舞曲，原创离线合成，单曲约 1 分钟）：
+     * 瘦肚子 BGM 兜底合成（仅在 assets/belly_bgm.pcm 缺失时使用）：
+     * 128 BPM 抖音卡点电子舞曲，结构与内置剪辑版卡点音乐同速同拍。
      * 结构：前奏 4 小节 → 蓄力 4 小节（16 分军鼓滚奏 + 半音上行 riser）→ 高潮 Drop 8 小节 →
      * 间奏 4 小节 → 二次蓄力 4 小节 → 终极 Drop 8 小节（叠高八度旋律 + 16 分踩镲）。
      * 每个动作 2 拍：偶数拍（吸肚子）重音底鼓 + 拍手 + 和弦 stab，奇数拍（放松）轻底鼓 + 反拍开镲。
