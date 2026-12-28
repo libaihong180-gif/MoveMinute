@@ -48,7 +48,6 @@ class BellyActivity : Activity() {
     private lateinit var rootBox: FrameLayout
     private lateinit var content: LinearLayout
     private lateinit var heroBox: FrameLayout
-    private lateinit var bpmChip: TextView
     private lateinit var progressWrap: FrameLayout
     private lateinit var progressFill: View
     private lateinit var progressPercent: TextView
@@ -188,13 +187,6 @@ class BellyActivity : Activity() {
             ).apply { topMargin = dp(3) }
         })
         topBar.addView(titleCol)
-        bpmChip = TextView(this).apply {
-            textSize = 12f
-            setTypeface(boldTypeface())
-            setPadding(dp(11), dp(6), dp(11), dp(6))
-            gravity = Gravity.CENTER
-        }
-        topBar.addView(bpmChip)
         content.addView(topBar)
 
         val progressHead = LinearLayout(this).apply {
@@ -372,9 +364,6 @@ class BellyActivity : Activity() {
     }
 
     private fun applyChrome() {
-        bpmChip.text = "${BellyRepository.BPM} BPM"
-        bpmChip.setTextColor(accent)
-        bpmChip.background = roundBg(withAlpha(accent, 26), 14)
         heroBox.background = gradientBg(
             colors = intArrayOf(
                 mixColors(Palette.SURFACE_HI, accent, 0.22f),

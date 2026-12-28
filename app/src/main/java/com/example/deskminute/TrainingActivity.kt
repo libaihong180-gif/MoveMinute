@@ -50,7 +50,6 @@ class TrainingActivity : Activity() {
     private lateinit var heroBox: FrameLayout
     private lateinit var titleLabel: TextView
     private lateinit var subLabel: TextView
-    private lateinit var bpmChip: TextView
     private lateinit var progressWrap: FrameLayout
     private lateinit var progressFill: View
     private lateinit var progressPct: TextView
@@ -164,7 +163,7 @@ class TrainingActivity : Activity() {
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ))
 
-        // ---- 顶部栏：返回 + 标题 + BPM ----
+        // ---- 顶部栏：返回 + 标题 ----
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -202,13 +201,6 @@ class TrainingActivity : Activity() {
         titleCol.addView(titleLabel)
         titleCol.addView(subLabel)
         topBar.addView(titleCol)
-        bpmChip = TextView(this).apply {
-            textSize = 12f
-            setTypeface(boldTypeface())
-            setPadding(dp(11), dp(6), dp(11), dp(6))
-            gravity = Gravity.CENTER
-        }
-        topBar.addView(bpmChip)
         content.addView(topBar)
 
         // ---- 总进度 ----
@@ -465,9 +457,6 @@ class TrainingActivity : Activity() {
 
         subLabel.text = exercise.muscle.replace("目标：", "") +
             " · 第 " + (index + 1) + " / " + exercise.stages.size + " 关"
-        bpmChip.text = stage.bpm.toString() + " BPM"
-        bpmChip.setTextColor(stage.accent)
-        bpmChip.background = roundBg(withAlpha(stage.accent, 26), 12, 1, withAlpha(stage.accent, 90))
         heroBox.background = gradientBg(
             intArrayOf(mixColors(Palette.SURFACE, stage.accent, 0.10f), Palette.SURFACE),
             28, GradientDrawable.Orientation.TOP_BOTTOM, 1, withAlpha(stage.accent, 45)

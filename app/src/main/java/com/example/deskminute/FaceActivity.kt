@@ -49,7 +49,6 @@ class FaceActivity : Activity() {
     private lateinit var rootBox: FrameLayout
     private lateinit var content: LinearLayout
     private lateinit var heroBox: FrameLayout
-    private lateinit var bpmChip: TextView
     private lateinit var progressWrap: FrameLayout
     private lateinit var progressFill: View
     private lateinit var tabBox: LinearLayout
@@ -191,13 +190,6 @@ class FaceActivity : Activity() {
             ).apply { topMargin = dp(3) }
         })
         topBar.addView(titleCol)
-        bpmChip = TextView(this).apply {
-            textSize = 12f
-            setTypeface(boldTypeface())
-            setPadding(dp(11), dp(6), dp(11), dp(6))
-            gravity = Gravity.CENTER
-        }
-        topBar.addView(bpmChip)
         content.addView(topBar)
 
         // 总进度
@@ -428,9 +420,6 @@ class FaceActivity : Activity() {
 
     private fun applyStageChrome(stage: FaceStage) {
         val accent = stage.accent
-        bpmChip.text = "${stage.bpm} BPM"
-        bpmChip.setTextColor(accent)
-        bpmChip.background = roundBg(withAlpha(accent, 26), 14)
         // 人脸舞台随步骤换主题色
         heroBox.background = gradientBg(
             colors = intArrayOf(
