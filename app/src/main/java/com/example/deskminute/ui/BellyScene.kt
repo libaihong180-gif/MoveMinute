@@ -8,9 +8,10 @@ import kotlin.math.min
 
 /**
  * 瘦肚子演示动画（扁平插画风格，360x300 设计稿自适应缩放）：
- * 无头侧身造型——卷起 T 恤 + 侧面大肚腩 + 短裤 + 叉腰的手臂，一眼就能看出是肚子。
- * 放松时肚腩像皮球一样向前鼓起（大白肚皮 + 肚毛 + 肚脐 + 高光），
- * 吸肚子时迅速收平，露出放松轮廓对比、向内箭头与收缩线。
+ * 无头侧身造型——卷起 T 恤 + 短裤 + 叉腰手臂，只让「大肚子」这一段大幅起伏：
+ * 放松时大肚子像皮球一样向前鼓成圆滚滚的大白肚皮（高光 + 肚脐 + 肚毛），
+ * 吸肚子时大肚子狠狠向内凹陷进去（轮廓凹弧 + 阴影），露出原来的鼓起轮廓作对比；
+ * 下方的小肚子（腰头处的小赘肉）始终固定不动，只突出大肚子的吸瘪感。
  */
 object BellyScene {
 
@@ -44,6 +45,12 @@ object BellyScene {
     private const val CY = 150f
     private const val SHORTS_FRONT = 214f
 
+    /** 大肚子前缘贝塞尔控制点 x：放松 322（向前鼓出）→ 吸紧 174（向内凹陷） */
+    private fun bellyCtrlX(suck: Float): Float {
+        val relax = 1f - suck
+        return 238f + 84f * relax - 64f * suck
+    }
+
     fun draw(canvas: Canvas, w: Float, h: Float, pose: Pose) {
         if (w <= 0f || h <= 0f) return
         val s = min(w / 360f, h / 300f)
@@ -71,17 +78,23 @@ object BellyScene {
         }
     }
 
-    /** 躯干（含向前鼓出的肚腩）侧面轮廓：bulge 越大肚腩越鼓，sag 让肚腩下沿垂到腰头外面 */
-    private fun buildTorso(path: Path, bulge: Float, sag: Float) {
-        val k = (bulge - 20f) / 76f
-        val frontBot = 208f + 28f * k
+    /**
+     * 躯干侧面轮廓：后背、短裤上方的小肚子（固定不动）以及大肚子的前缘曲线。
+     * 只有大肚子这一段（y≈110..206）随 suck 变化：放松向右鼓出，吸紧向左凹陷。
+     */
+    private fun buildTorso(path: Path, suck: Float) {
+        val cx = bellyCtrlX(suck)
         path.reset()
         path.moveTo(120f, 84f)
+        // 后背
         path.cubicTo(114f, 124f, 104f, 164f, 106f, 200f)
         path.cubicTo(107f, 216f, 108f, 230f, 112f, 240f)
-        path.quadTo(162f, 244f + sag, frontBot - 10f, 242f)
-        path.cubicTo(frontBot + 2f, 240f, frontBot + 6f, 224f, 226f, 210f)
-        path.cubicTo(232f + bulge, 186f, 232f + bulge, 140f, 232f, 108f)
+        // 固定的小肚子下沿（始终搭在腰头外面）
+        path.quadTo(166f, 252f, 222f, 244f)
+        // 固定的小肚子前缘
+        path.cubicTo(236f, 240f, 242f, 224f, 238f, 206f)
+        // 大肚子前缘：放松向外鼓 / 吸紧向内凹
+        path.cubicTo(cx, 190f, cx, 128f, 234f, 110f)
         path.lineTo(232f, 84f)
         path.close()
     }
@@ -91,26 +104,19 @@ object BellyScene {
         val pulse = pose.pulse.coerceIn(0f, 1f)
         val suck = pose.suck.coerceIn(0f, 1f)
         val relax = 1f - suck
+        val cx = bellyCtrlX(suck)
 
         drawGlow(canvas, accent, pulse)
 
-        // 肚腩前凸量：放松 96（圆滚滚）→ 吸紧 20（收平）
-        val bulge = 20f + 76f * relax
-        val k = relax.coerceIn(0f, 1f)
-        val sag = 10f * relax
-        val frontBot = 208f + 28f * k
-        // 肚腩前缘近似 x（y≈145..195 区域），用于定位高光与箭头
-        val frontX = 230.5f + 0.68f * bulge
-
-        // ---- 吸肚子时露出放松状态的大肚轮廓（accent 半透明）作对比 ----
+        // ---- 吸肚子时露出放松状态的大肚腩轮廓（accent 半透明）作对比 ----
         if (suck > 0.05f) {
-            buildTorso(ghostPath, 96f, 10f)
+            buildTorso(ghostPath, 0f)
             paint.style = Paint.Style.FILL
-            paint.color = withAlpha(accent, (44 * suck).toInt())
+            paint.color = withAlpha(accent, (46 * suck).toInt())
             canvas.drawPath(ghostPath, paint)
         }
 
-        // ---- 短裤（腰头与抽绳在吸肚子时完全露出来）----
+        // ---- 短裤（腰头与抽绳固定）----
         paint.style = Paint.Style.FILL
         paint.color = SHORTS
         rect.set(96f, 236f, SHORTS_FRONT, 314f)
@@ -131,68 +137,80 @@ object BellyScene {
         paint.style = Paint.Style.FILL
 
         // ---- 躯干 + 大白肚皮 ----
-        buildTorso(torsoPath, bulge, sag)
+        buildTorso(torsoPath, suck)
         paint.color = BELLY
         canvas.drawPath(torsoPath, paint)
+
+        // 前缘参考点（大肚子曲线在若干高度上的 x）
+        val frontTop = 69f + 0.707f * cx      // y≈145
+        val frontMid = 66.4f + 0.72f * cx     // y≈172
+        val frontLow = 124f + 0.48f * cx      // y≈192
+        val frontX = 58.5f + 0.75f * cx       // 最鼓处
 
         // 肚皮内部细节全部裁剪在轮廓内
         canvas.save()
         canvas.clipPath(torsoPath)
         // 后背阴影
         paint.color = withAlpha(BELLY_SHADE, 135)
-        rect.set(86f, 92f, 168f, 258f)
+        rect.set(86f, 92f, 168f, 262f)
         canvas.drawOval(rect, paint)
-        // 底部阴影
-        paint.color = withAlpha(BELLY_SHADE, (105 + 25 * relax).toInt())
-        rect.set(96f, 206f, frontBot + 18f, 276f)
+        // 小肚子底部阴影（固定）
+        paint.color = withAlpha(BELLY_SHADE, 125)
+        rect.set(96f, 212f, 264f, 282f)
         canvas.drawOval(rect, paint)
-        // 前下方弧面阴影
-        paint.color = withAlpha(BELLY_SHADE, 75)
-        rect.set(frontX - 48f, 166f, frontX + 14f, 252f)
-        canvas.drawOval(rect, paint)
-        // 鼓鼓的高光（放松时更大更亮）
-        val hx = 228f + bulge * 0.42f
-        val hw = 12f + 7f * relax
-        paint.color = withAlpha(BELLY_LIGHT, (70 + 90 * relax).toInt())
+        // 大肚子前下方弧面阴影（放松时鼓出才有）
+        if (relax > 0.05f) {
+            paint.color = withAlpha(BELLY_SHADE, (70 * relax).toInt())
+            rect.set(frontX - 46f, 160f, frontX + 16f, 250f)
+            canvas.drawOval(rect, paint)
+        }
+        // 吸紧时凹陷处的阴影，加深"吸进去"的立体感
+        if (suck > 0.08f) {
+            paint.color = withAlpha(BELLY_SHADE, (150 * suck).toInt())
+            rect.set(frontMid - 34f, 124f, frontMid + 26f, 214f)
+            canvas.drawOval(rect, paint)
+            paint.color = withAlpha(BELLY_DEEP, (50 * suck).toInt())
+            rect.set(frontMid - 20f, 136f, frontMid + 10f, 204f)
+            canvas.drawOval(rect, paint)
+        }
+        // 大肚子高光（放松时更大更亮）
+        val hx = 124f + 0.42f * cx
+        val hw = 10f + 6f * relax
+        paint.color = withAlpha(BELLY_LIGHT, (65 + 95 * relax).toInt())
         rect.set(hx - hw, 112f, hx + hw, 160f)
         canvas.drawOval(rect, paint)
-        paint.color = withAlpha(BELLY_LIGHT, (45 + 50 * relax).toInt())
-        canvas.drawCircle(hx - hw * 0.25f, 130f, 6f + 3f * relax, paint)
+        paint.color = withAlpha(BELLY_LIGHT, (40 + 55 * relax).toInt())
+        canvas.drawCircle(hx - hw * 0.25f, 130f, 5f + 3f * relax, paint)
 
-        // 放松时的肚腩下沿褶线
-        if (relax > 0.05f) {
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = 2.6f
-            paint.strokeCap = Paint.Cap.ROUND
-            paint.color = withAlpha(BELLY_DEEP, (150 * relax).toInt())
-            strokePath.reset()
-            strokePath.moveTo(frontBot - 4f, 238f)
-            strokePath.quadTo(frontBot - 20f, 220f, frontBot - 50f, 230f)
-            canvas.drawPath(strokePath, paint)
-            paint.style = Paint.Style.FILL
-        }
+        // 小肚子（固定）下沿褶线
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 2.6f
+        paint.strokeCap = Paint.Cap.ROUND
+        paint.color = withAlpha(BELLY_DEEP, 150)
+        strokePath.reset()
+        strokePath.moveTo(230f, 238f)
+        strokePath.quadTo(214f, 222f, 182f, 232f)
+        canvas.drawPath(strokePath, paint)
 
-        // 吸肚子时的收缩弧线
+        // 吸肚子时大肚子上的收缩弧线
         if (suck > 0.15f) {
-            paint.style = Paint.Style.STROKE
             paint.strokeWidth = 2.8f
-            paint.strokeCap = Paint.Cap.ROUND
-            paint.color = withAlpha(BELLY_DARK, (150 * suck).toInt())
+            paint.color = withAlpha(BELLY_DARK, (160 * suck).toInt())
             for (i in 0..1) {
-                val lx = frontX - 14f - i * 12f
+                val lx = frontMid - 12f - i * 12f
                 strokePath.reset()
-                strokePath.moveTo(lx, 150f)
-                strokePath.quadTo(lx + 5f - 10f * suck, 180f, lx, 210f)
+                strokePath.moveTo(lx, 142f)
+                strokePath.quadTo(lx + 6f - 12f * suck, 172f, lx, 204f)
                 canvas.drawPath(strokePath, paint)
             }
-            paint.style = Paint.Style.FILL
         }
+        paint.style = Paint.Style.FILL
 
-        // ---- 肚脐与肚毛（侧面偏前位置，吸紧时聚拢变竖线）----
-        val nx = 216f + bulge * 0.55f
-        val ny = 190f
+        // ---- 肚脐与肚毛（跟着大肚子一起前进后退，吸紧时聚拢变竖线）----
+        val nx = 90f + 0.55f * cx
+        val ny = 188f
         val nW = 5.2f - 2.6f * suck
-        val nH = 7.0f + 1.0f * relax - 1.0f * suck
+        val nH = 7.0f + 1.0f * relax - 1.5f * suck
         paint.color = withAlpha(BELLY_DEEP, 215)
         rect.set(nx - nW, ny - nH, nx + nW, ny + nH)
         canvas.drawOval(rect, paint)
@@ -215,7 +233,7 @@ object BellyScene {
         paint.strokeWidth = 2.2f
         paint.strokeCap = Paint.Cap.ROUND
         paint.color = withAlpha(HAIR_BODY, 205)
-        val hs = 0.6f + 0.4f * relax
+        val hs = 0.65f + 0.35f * relax
         val hairs = arrayOf(
             floatArrayOf(-18f, -6f, -1f),
             floatArrayOf(-9f, 4f, -0.7f),
@@ -243,22 +261,23 @@ object BellyScene {
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 3.4f
         paint.strokeJoin = Paint.Join.ROUND
-        paint.color = withAlpha(BELLY_DEEP, 120)
+        paint.color = withAlpha(BELLY_DEEP, 130)
         canvas.drawPath(torsoPath, paint)
         paint.style = Paint.Style.FILL
 
-        // ---- 吸肚子时向内箭头（指向肚腩前缘）----
+        // ---- 吸肚子时向内箭头（指向凹陷的大肚子前缘）----
         if (suck > 0.12f) {
             val a = (suck * 220f).toInt().coerceIn(0, 255)
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = 3.4f
             paint.strokeCap = Paint.Cap.ROUND
             paint.color = withAlpha(accent, a)
-            val ys = floatArrayOf(142f, 170f, 198f)
-            for (yy in ys) {
-                val fx = if (yy > 190f) 228f + 0.62f * bulge else frontX
-                val tipX = fx + 7f
-                val tailX = tipX + 24f - 6f * suck
+            val ys = floatArrayOf(145f, 172f, 195f)
+            val fxs = floatArrayOf(frontTop, frontMid, frontLow)
+            for (i in ys.indices) {
+                val yy = ys[i]
+                val tipX = fxs[i] + 6f
+                val tailX = tipX + 26f - 6f * suck
                 strokePath.reset()
                 strokePath.moveTo(tailX, yy)
                 strokePath.lineTo(tipX, yy)
